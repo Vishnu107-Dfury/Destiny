@@ -1,6 +1,8 @@
 package com.viznu.destiny.feature.trips
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -53,13 +56,22 @@ import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.window.Dialog
+import com.viznu.destiny.data.auth.AuthService
+import com.viznu.destiny.domain.model.Expense
+import com.viznu.destiny.domain.model.JoinStatus
+import com.viznu.destiny.domain.model.ParticipantRole
 import com.viznu.destiny.domain.model.TravelMode
 import com.viznu.destiny.domain.model.Trip
+import com.viznu.destiny.domain.model.TripParticipant
 import com.viznu.destiny.domain.model.TripStyle
 import com.viznu.destiny.domain.model.Wallet
+import com.viznu.destiny.ui.theme.DestinyThemeTokens
 import com.viznu.destiny.ui.components.DestinyCard
 import com.viznu.destiny.ui.components.DestinyPrimaryButton
 import com.viznu.destiny.ui.components.DestinySecondaryButton
@@ -75,6 +87,9 @@ import com.viznu.destiny.ui.components.FinzoMood
 fun TripHubScreen(
     trip: Trip,
     wallet: Wallet?,
+    participants: List<TripParticipant> = emptyList(),
+    members: Map<String, String> = emptyMap(),
+    expenses: List<Expense> = emptyList(),
     onOpenWalletClick: () -> Unit,
     onOpenTimelineClick: () -> Unit,
     onOpenItineraryClick: () -> Unit,
@@ -84,13 +99,46 @@ fun TripHubScreen(
     onInviteMembersClick: () -> Unit,
     onOpenCheckpointsClick: () -> Unit = {},
     onOpenHistoryClick: () -> Unit = {},
+    onUpdateOwnInvestment: (Double, String) -> Unit = { _, _ -> },
     onFinishTripConfirmed: () -> Unit = {},
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showFinishConfirm by remember { mutableStateOf(false) }
+    var showCrewDialog by remember { mutableStateOf(false) }
+    var showEditMyInvest by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Overview", "Wallet", "Plan")
+
+    val currentUid = AuthService.currentUser?.uid ?: "local_user"
+    val resolvedCrew = remember(participants, members, trip) {
+        val approved = participants.filter { !it.isBlocked && it.joinStatus == JoinStatus.APPROVED }
+        if (approved.isNotEmpty()) {
+            val missingMembers = members
+                .filterKeys { uid -> approved.none { it.userId == uid } }
+                .map { (uid, name) ->
+                    TripParticipant(
+                        participantId = "part_$uid",
+                        tripId = trip.id,
+                        userId = uid,
+                        displayName = name,
+                        role = if (uid == trip.ownerId) ParticipantRole.ADMIN else ParticipantRole.MEMBER
+                    )
+                }
+            approved + missingMembers
+        } else {
+            members.map { (uid, name) ->
+                TripParticipant(
+                    participantId = "part_$uid",
+                    tripId = trip.id,
+                    userId = uid,
+                    displayName = name,
+                    role = if (uid == trip.ownerId) ParticipantRole.ADMIN else ParticipantRole.MEMBER
+                )
+            }
+        }
+    }
+    val activeCrewCount = resolvedCrew.size.coerceAtLeast(trip.memberCount)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -192,7 +240,9 @@ fun TripHubScreen(
                 StatPill(
                     icon = Icons.Default.Group,
                     label = "Crew",
-                    value = "${trip.memberCount} Active",
+                    value = "$activeCrewCount Active",
+                    isInteractive = true,
+                    onClick = { showCrewDialog = true },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -286,6 +336,231 @@ fun TripHubScreen(
         }
     }
 
+    if (showCrewDialog) {
+        val ext = DestinyThemeTokens.extendedColors
+        val totalCrewInvested = resolvedCrew.sumOf { p ->
+            val expPaid = expenses.filter { it.paidById == p.userId }.sumOf { it.amount }
+            maxOf(p.personalInvestment, 0.0) + expPaid
+        }
+        val myEntry = resolvedCrew.find { it.userId == currentUid }
+        var myAffordText by remember(showEditMyInvest, myEntry) {
+            mutableStateOf(
+                myEntry?.personalInvestment?.takeIf { it > 0.0 }?.toInt()?.toString().orEmpty()
+            )
+        }
+        var mySuggestionText by remember(showEditMyInvest, myEntry) {
+            mutableStateOf(myEntry?.suggestion.orEmpty())
+        }
+
+        Dialog(onDismissRequest = { showCrewDialog = false; showEditMyInvest = false }) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(20.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Trip Crew (${resolvedCrew.size})",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Personal investments & trip suggestions",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = ext.settledGreen.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = "₹${totalCrewInvested.toInt()}",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = ext.settledGreen,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+
+                    if (resolvedCrew.isEmpty()) {
+                        Text(
+                            text = "No crew members have joined yet.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        resolvedCrew.forEach { p ->
+                            val isMe = p.userId == currentUid
+                            val isAdmin = p.role == ParticipantRole.ADMIN
+                            val expPaid = expenses.filter { it.paidById == p.userId }.sumOf { it.amount }
+                            val totalPersonal = p.personalInvestment + expPaid
+                            val roleLabel = buildString {
+                                if (isMe) append("You")
+                                if (isAdmin) {
+                                    if (isNotEmpty()) append(" • ")
+                                    append("Admin")
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .clip(CircleShape)
+                                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = p.displayName.take(1).uppercase(),
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(10.dp))
+                                            Column {
+                                                Text(
+                                                    text = p.displayName,
+                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                if (roleLabel.isNotBlank()) {
+                                                    Text(
+                                                        text = roleLabel,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text(
+                                                text = "Invested",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = "₹${totalPersonal.toInt()}",
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = ext.settledGreen
+                                            )
+                                        }
+                                    }
+
+                                    if (p.personalInvestment > 0 && expPaid > 0) {
+                                        Text(
+                                            text = "Pledged ₹${p.personalInvestment.toInt()} + Paid ₹${expPaid.toInt()} in expenses",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    if (p.suggestion.isNotBlank()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = "Suggestion: ${p.suggestion}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (showEditMyInvest) {
+                        OutlinedTextField(
+                            value = myAffordText,
+                            onValueChange = { raw -> if (raw.all { it.isDigit() || it == '.' }) myAffordText = raw },
+                            label = { Text("My Affordable Budget (₹)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        OutlinedTextField(
+                            value = mySuggestionText,
+                            onValueChange = { mySuggestionText = it },
+                            label = { Text("My Suggestion for the Trip") },
+                            minLines = 2,
+                            maxLines = 3,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextButton(
+                                onClick = { showEditMyInvest = false },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Cancel")
+                            }
+                            Button(
+                                onClick = {
+                                    val amt = myAffordText.trim().toDoubleOrNull() ?: 0.0
+                                    onUpdateOwnInvestment(amt, mySuggestionText.trim())
+                                    showEditMyInvest = false
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Save")
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            TextButton(onClick = { showEditMyInvest = true }) {
+                                Text("Edit My Investment")
+                            }
+                            TextButton(onClick = { showCrewDialog = false }) {
+                                Text("Close", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if (showFinishConfirm) {
         AlertDialog(
             onDismissRequest = { showFinishConfirm = false },
@@ -315,13 +590,17 @@ private fun StatPill(
     icon: ImageVector,
     label: String,
     value: String,
+    isInteractive: Boolean = false,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
+        border = if (isInteractive) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null,
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         Column(
             modifier = Modifier.padding(10.dp),

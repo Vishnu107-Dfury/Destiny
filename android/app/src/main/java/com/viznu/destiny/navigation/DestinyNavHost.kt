@@ -468,8 +468,8 @@ fun DestinyNavHost(
 
         composable(Screen.JoinTrip.route) {
             JoinTripScreen(
-                onJoinSubmit = { code, name ->
-                    repository.joinTripByCode(code, name).map { }
+                onJoinSubmit = { code, name, affordAmount, suggestion ->
+                    repository.joinTripByCode(code, name, affordAmount, suggestion).map { }
                 },
                 onJoinedSuccess = {
                     navController.navigate(Screen.Home.route) {
@@ -595,9 +595,13 @@ fun DestinyNavHost(
 
         composable(Screen.TripHub.route) {
             if (activeTrip != null) {
+                val currentUid = com.viznu.destiny.data.auth.AuthService.currentUser?.uid ?: "local_user"
                 TripHubScreen(
                     trip = activeTrip,
                     wallet = wallet,
+                    participants = participants,
+                    members = members,
+                    expenses = expenses,
                     onOpenWalletClick = { navController.navigate(Screen.Wallet.route) },
                     onOpenTimelineClick = { navController.navigate(Screen.ExpenseTimeline.route) },
                     onOpenItineraryClick = { navController.navigate(Screen.Itinerary.route) },
@@ -607,6 +611,11 @@ fun DestinyNavHost(
                     onInviteMembersClick = { navController.navigate(Screen.InviteMembers.route) },
                     onOpenCheckpointsClick = { navController.navigate(Screen.Checkpoints.route) },
                     onOpenHistoryClick = { navController.navigate(Screen.TravelHistory.route) },
+                    onUpdateOwnInvestment = { invest, suggestion ->
+                        scope.launch {
+                            repository.updateParticipantInvestment(activeTripId, currentUid, invest, suggestion)
+                        }
+                    },
                     onFinishTripConfirmed = {
                         scope.launch {
                             repository.finishTrip(activeTripId)

@@ -64,6 +64,8 @@ data class TripParticipant(
     val role: ParticipantRole = ParticipantRole.MEMBER,
     val joinStatus: JoinStatus = JoinStatus.APPROVED,
     val isBlocked: Boolean = false,
+    val personalInvestment: Double = 0.0,
+    val suggestion: String = "",
     val joinedAt: Long = System.currentTimeMillis()
 )
 

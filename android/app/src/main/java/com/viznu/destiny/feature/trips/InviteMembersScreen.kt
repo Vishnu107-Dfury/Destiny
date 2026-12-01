@@ -89,7 +89,7 @@ fun InviteMembersScreen(
     val isRevoked = invitation?.isRevoked ?: false
     val joinEnabled = invitation?.joinEnabled ?: true
 
-    val shareText = "Join my group trip '$tripName' on DESTINY! Code: $activeCode • Link: $inviteLink"
+    val shareText = "Join my group trip '$tripName' on DESTINY! Enter how much you can afford & your trip suggestion using Code: $activeCode • Link: $inviteLink"
     val qrBitmap = remember(inviteLink, isRevoked) {
         if (!isRevoked) QrCodeGenerator.generateQrBitmap(inviteLink, 512) else null
     }
@@ -319,6 +319,20 @@ fun InviteMembersScreen(
                                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                                     }
                                 )
+                                if (p.personalInvestment > 0.0) {
+                                    Text(
+                                        text = "Invested: ₹${p.personalInvestment.toInt()}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF6DD58C)
+                                    )
+                                }
+                                if (p.suggestion.isNotBlank()) {
+                                    Text(
+                                        text = "Suggestion: ${p.suggestion}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
 

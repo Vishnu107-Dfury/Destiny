@@ -37,6 +37,43 @@ export async function POST(request: NextRequest) {
         { tripId, userId, role: { $ne: "ADMIN" } },
         { $set: { isBlocked: true, joinStatus: "REJECTED", updatedAt: Date.now() } }
       );
+    } else if (action === "update_investment") {
+      const personalInvestment = Math.max(0, Number(body?.personalInvestment || 0));
+      const suggestion = String(body?.suggestion || "").trim();
+      const existing = await participantsCol.findOne({ tripId, userId });
+      const prevInvested = Math.max(0, Number(existing?.personalInvestment || 0));
+      const delta = personalInvestment - prevInvested;
+
+      await participantsCol.updateOne(
+        { tripId, userId },
+        {
+          $set: {
+            tripId,
+            userId,
+            ...(body?.displayName ? { displayName: String(body.displayName).trim() } : {}),
+            personalInvestment,
+            suggestion,
+            updatedAt: Date.now(),
+          },
+          $setOnInsert: {
+            participantId: `part_${userId.slice(0, 8)}_${tripId.slice(0, 6)}`,
+            role: "MEMBER",
+            joinStatus: "APPROVED",
+            isBlocked: false,
+          },
+        },
+        { upsert: true }
+      );
+      if (delta !== 0) {
+        await db.collection("trips").updateOne(
+          { id: tripId },
+          { $inc: { budget: delta }, $set: { updatedAt: Date.now() } }
+        );
+        await db.collection("wallets").updateOne(
+          { tripId },
+          { $inc: { totalContributed: delta } }
+        );
+      }
     }
 
     const approvedCount = Math.max(

@@ -58,7 +58,18 @@ interface TripRepository {
     suspend fun createOrRotateInvitation(tripId: String): GroupInvitation
     suspend fun revokeInvitation(tripId: String)
     suspend fun setJoinEnabled(tripId: String, enabled: Boolean)
-    suspend fun joinTripByCode(inviteCode: String, displayName: String): Result<Trip>
+    suspend fun joinTripByCode(
+        inviteCode: String,
+        displayName: String,
+        personalInvestment: Double = 0.0,
+        suggestion: String = ""
+    ): Result<Trip>
+    suspend fun updateParticipantInvestment(
+        tripId: String,
+        userId: String,
+        personalInvestment: Double,
+        suggestion: String
+    )
     suspend fun approveParticipant(tripId: String, userId: String)
     suspend fun rejectParticipant(tripId: String, userId: String)
     suspend fun removeParticipant(tripId: String, userId: String)

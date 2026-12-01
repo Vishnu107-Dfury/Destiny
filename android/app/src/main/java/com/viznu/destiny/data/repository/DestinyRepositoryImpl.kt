@@ -199,6 +199,11 @@ class DestinyRepositoryImpl : TripRepository {
         val currentParticipants = participantsState.value[normalizedTrip.id].orEmpty()
         var adminParticipant = currentParticipants.find { it.userId == ownerId }
         if (adminParticipant == null) {
+            val initialAdminShare = if (normalizedTrip.budget > 0.0) {
+                normalizedTrip.budget / normalizedTrip.memberCount.coerceAtLeast(1)
+            } else {
+                0.0
+            }
             adminParticipant = TripParticipant(
                 participantId = "part_${ownerId}_${normalizedTrip.id.take(6)}",
                 tripId = normalizedTrip.id,
@@ -206,7 +211,8 @@ class DestinyRepositoryImpl : TripRepository {
                 displayName = ownerName,
                 role = ParticipantRole.ADMIN,
                 joinStatus = JoinStatus.APPROVED,
-                isBlocked = false
+                isBlocked = false,
+                personalInvestment = initialAdminShare
             )
             participantsState.value = participantsState.value + (normalizedTrip.id to (listOf(adminParticipant) + currentParticipants))
         }
@@ -707,7 +713,12 @@ class DestinyRepositoryImpl : TripRepository {
         }
     }
 
-    override suspend fun joinTripByCode(inviteCode: String, displayName: String): Result<Trip> {
+    override suspend fun joinTripByCode(
+        inviteCode: String,
+        displayName: String,
+        personalInvestment: Double,
+        suggestion: String
+    ): Result<Trip> {
         val raw = inviteCode.trim()
         val cleanCode = if (raw.contains("/join/", ignoreCase = true)) {
             raw.substringAfterLast("/join/").substringBefore("?").trim().uppercase()
@@ -727,6 +738,8 @@ class DestinyRepositoryImpl : TripRepository {
                         JSONObject().apply {
                             put("inviteCode", cleanCode)
                             put("displayName", displayName.trim())
+                            put("personalInvestment", personalInvestment.coerceAtLeast(0.0))
+                            put("suggestion", suggestion.trim())
                         }
                     )
                 } ?: return Result.failure(
@@ -786,6 +799,61 @@ class DestinyRepositoryImpl : TripRepository {
         val trip = tripsState.value.find { it.id == inv.tripId }
             ?: return Result.failure(IllegalStateException("Trip not found."))
         return Result.success(trip)
+    }
+
+    override suspend fun updateParticipantInvestment(
+        tripId: String,
+        userId: String,
+        personalInvestment: Double,
+        suggestion: String
+    ) {
+        val cleanInvest = personalInvestment.coerceAtLeast(0.0)
+        val cleanSug = suggestion.trim()
+        val current = participantsState.value[tripId].orEmpty()
+        val target = current.find { it.userId == userId }
+        val delta = cleanInvest - (target?.personalInvestment ?: 0.0)
+        val updatedList = if (target != null) {
+            current.map {
+                if (it.userId == userId) it.copy(personalInvestment = cleanInvest, suggestion = cleanSug) else it
+            }
+        } else {
+            current + TripParticipant(
+                participantId = "part_${userId.take(8)}_${tripId.take(6)}",
+                tripId = tripId,
+                userId = userId,
+                displayName = currentUserDisplayName(),
+                role = ParticipantRole.MEMBER,
+                joinStatus = JoinStatus.APPROVED,
+                personalInvestment = cleanInvest,
+                suggestion = cleanSug
+            )
+        }
+        participantsState.value = participantsState.value + (tripId to updatedList)
+        if (delta != 0.0) {
+            tripsState.value = tripsState.value.map {
+                if (it.id == tripId) it.copy(budget = (it.budget + delta).coerceAtLeast(0.0)) else it
+            }
+            walletsState.value[tripId]?.let { w ->
+                walletsState.value = walletsState.value + (tripId to w.copy(totalContributed = (w.totalContributed + delta).coerceAtLeast(0.0)))
+            }
+        }
+        if (auth.currentUser != null) {
+            repoScope.launch {
+                runCatching {
+                    DestinyMongoApi.post(
+                        "/api/trips/participants",
+                        JSONObject().apply {
+                            put("tripId", tripId)
+                            put("userId", userId)
+                            put("displayName", target?.displayName ?: currentUserDisplayName())
+                            put("action", "update_investment")
+                            put("personalInvestment", cleanInvest)
+                            put("suggestion", cleanSug)
+                        }
+                    )
+                }
+            }
+        }
     }
 
     override suspend fun approveParticipant(tripId: String, userId: String) {
@@ -860,10 +928,7 @@ class DestinyRepositoryImpl : TripRepository {
             membersState.value = membersState.value + (tripId to map)
             tripsState.value = tripsState.value.map {
                 if (it.id == tripId) {
-                    val oldCount = it.memberCount.coerceAtLeast(1)
-                    val perPersonBudget = if (it.budget > 0) it.budget / oldCount else 0.0
-                    val updatedBudget = if (perPersonBudget > 0) perPersonBudget * map.size else it.budget
-                    it.copy(memberCount = map.size, budget = updatedBudget)
+                    it.copy(memberCount = map.size)
                 } else it
             }
         }
@@ -1053,6 +1118,8 @@ class DestinyRepositoryImpl : TripRepository {
         put("role", part.role.name)
         put("joinStatus", part.joinStatus.name)
         put("isBlocked", part.isBlocked)
+        put("personalInvestment", part.personalInvestment)
+        put("suggestion", part.suggestion)
     }
 
     private fun invitationToJson(inv: GroupInvitation): JSONObject = JSONObject().apply {
@@ -1292,7 +1359,9 @@ class DestinyRepositoryImpl : TripRepository {
                         displayName = obj.optString("displayName").ifBlank { "Traveler" },
                         role = ParticipantRole.entries.find { it.name == obj.optString("role") } ?: ParticipantRole.MEMBER,
                         joinStatus = JoinStatus.entries.find { it.name == obj.optString("joinStatus") } ?: JoinStatus.APPROVED,
-                        isBlocked = obj.optBoolean("isBlocked", false)
+                        isBlocked = obj.optBoolean("isBlocked", false),
+                        personalInvestment = obj.optDouble("personalInvestment", 0.0),
+                        suggestion = obj.optString("suggestion")
                     )
                 )
             }

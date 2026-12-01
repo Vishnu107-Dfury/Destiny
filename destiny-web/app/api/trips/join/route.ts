@@ -13,6 +13,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const rawCode = String(body?.inviteCode || "").trim();
     const displayName = String(body?.displayName || verified.name || "Traveler").trim();
+    const personalInvestment = Math.max(0, Number(body?.personalInvestment || 0));
+    const suggestion = String(body?.suggestion || "").trim();
 
     const cleanCode = rawCode.toLowerCase().includes("/join/")
       ? rawCode.split("/join/").pop()!.split("?")[0].trim().toUpperCase()
@@ -80,6 +82,8 @@ export async function POST(request: NextRequest) {
       role,
       joinStatus: status,
       isBlocked: false,
+      personalInvestment,
+      suggestion,
       updatedAt: Date.now(),
     };
 
@@ -93,13 +97,19 @@ export async function POST(request: NextRequest) {
       .find({ tripId: trip.id }, { projection: { _id: 0 } })
       .toArray();
 
-    const approvedCount = Math.max(
-      1,
-      allParticipants.filter((p) => !p.isBlocked && p.joinStatus === "APPROVED").length
+    const approvedParticipants = allParticipants.filter((p) => !p.isBlocked && p.joinStatus === "APPROVED");
+    const approvedCount = Math.max(1, approvedParticipants.length);
+    const totalInvestedByCrew = approvedParticipants.reduce(
+      (sum, p) => sum + Math.max(0, Number(p.personalInvestment || 0)),
+      0
     );
-    const oldCount = Math.max(1, Number(trip.memberCount || 1));
-    const perPerson = Number(trip.budget || 0) > 0 ? Number(trip.budget) / oldCount : 0;
-    const updatedBudget = perPerson > 0 ? perPerson * approvedCount : Number(trip.budget || 0);
+    const prevInvested = Math.max(0, Number(existing?.personalInvestment || 0));
+    const investDelta = personalInvestment - prevInvested;
+    const baseBudget = Number(trip.budget || 0);
+    const updatedBudget =
+      personalInvestment > 0
+        ? Math.max(totalInvestedByCrew, baseBudget + investDelta)
+        : baseBudget;
 
     await db.collection("trips").updateOne(
       { id: trip.id },
@@ -107,7 +117,15 @@ export async function POST(request: NextRequest) {
     );
     trip = { ...trip, memberCount: approvedCount, budget: updatedBudget };
 
-    const wallet = await db.collection("wallets").findOne({ tripId: trip.id }, { projection: { _id: 0 } });
+    let wallet = await db.collection("wallets").findOne({ tripId: trip.id }, { projection: { _id: 0 } });
+    if (wallet && investDelta !== 0) {
+      const nextContributed = Math.max(0, Number(wallet.totalContributed || 0) + investDelta);
+      await db.collection("wallets").updateOne(
+        { tripId: trip.id },
+        { $set: { totalContributed: nextContributed } }
+      );
+      wallet = { ...wallet, totalContributed: nextContributed };
+    }
     const journey = await db.collection("journeys").findOne({ tripId: trip.id }, { projection: { _id: 0 } });
 
     return NextResponse.json({

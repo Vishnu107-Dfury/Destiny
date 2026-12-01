@@ -4,27 +4,143 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
+
+    <!-- Subtle circular border ring within safe zone -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,18 A36,36 0 1,1 53.99,18 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#668FD3CB" />
+
+    <!-- Dashed journey route curving from bottom-left origin up to destination pin -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28,74 C36,77 44,77 50,74"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeColor="#FF8FD3CB" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M56,70 C62,66 66,61 69,56"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFE9A23B" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M72,50 L74,45"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFD65A31" />
+    <path
+        android:fillColor="#FF8FD3CB"
+        android:pathData="M28,74 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+
+    <!-- Destination Pin landing ripple + amber glow -->
+    <path
+        android:fillColor="#3AE9A23B"
+        android:pathData="M75,35 m-12,0 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M67,44.5 A8,2.6 0 1,0 83,44.5 A8,2.6 0 1,0 67,44.5 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#55E9A23B" />
+
+    <!-- Destination Pin body -->
+    <path android:pathData="M75,45.5 C66.5,37.8 67.2,27.5 75,27.5 C82.8,27.5 83.5,37.8 75,45.5 Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
+                android:endX="75"
+                android:endY="45.5"
+                android:startX="75"
+                android:startY="27.5"
                 android:type="linear">
                 <item
-                    android:color="#44000000"
+                    android:color="#FFF6C25B"
                     android:offset="0.0" />
                 <item
-                    android:color="#00000000"
+                    android:color="#FFE9A23B"
+                    android:offset="0.55" />
+                <item
+                    android:color="#FFD65A31"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
     <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+        android:fillColor="#FFFFFBF2"
+        android:pathData="M75,34.5 m-2.8,0 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+
+    <!-- Secondary far wing accent -->
+    <path
+        android:fillColor="#D9D65A31"
+        android:pathData="M43,54 C41.5,41 46.5,32 54,35 C49.5,41.5 48.8,49 50.5,54 Z" />
+
+    <!-- Slender gliding legs -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M39.5,60 L30,66.5"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeColor="#FF8FD3CB" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M41.5,62 L32.5,69"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFB2CD" />
+
+    <!-- Primary soaring wing -->
+    <path android:pathData="M37,58 C30,45 34,31 47.5,32.5 C43,38.5 43,45 46.5,48.5 C43.5,51.5 46,54.5 49,56.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="48"
+                android:endY="56"
+                android:startX="33"
+                android:startY="32"
+                android:type="linear">
+                <item
+                    android:color="#FFFFB2CD"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FFE8789F"
+                    android:offset="0.55" />
+                <item
+                    android:color="#FFD65A31"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Flamingo body, S-neck, and hooked beak toward destination pin -->
+    <path android:pathData="M33.5,60 C40,52.5 49.5,52 54,55 C57.5,49.5 50.5,41 56.5,35.5 C59.5,32.8 63,34.2 63.8,37 C65.2,40 62.5,40.8 61.8,40.8 C60.5,37.8 58.2,38.2 58.2,38.2 C54.5,42.5 62,51 55.5,58.5 C49.5,64 39,64 33.5,60 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="63"
+                android:endY="61"
+                android:startX="35"
+                android:startY="35"
+                android:type="linear">
+                <item
+                    android:color="#FFFFB2CD"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FFE8789F"
+                    android:offset="0.6" />
+                <item
+                    android:color="#FFDF5E8A"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Beak dark tip & crisp eye -->
+    <path
+        android:fillColor="#FF1F2937"
+        android:pathData="M62.6,37 Q64.8,39 62.2,40.8 Q61.5,38.8 62.6,37 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M60.4,36.2 m-1.1,0 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0" />
+    <path
+        android:fillColor="#FF0F172A"
+        android:pathData="M60.5,36.2 m-0.6,0 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0" />
 </vector>

@@ -456,42 +456,6 @@ fun AppLaunchSplashScreen(
                 )
             }
         }
-
-        // Subtle bottom progress bar only after Stage 1 logo phase begins transitioning
-        if (timelineSec >= 2.8f) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 44.dp, start = 32.dp, end = 32.dp)
-                    .alpha(((timelineSec - 2.8f) / 0.5f).coerceIn(0f, 1f)),
-                shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF0F1A20).copy(alpha = 0.78f)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = if (isLoggedIn) "Opening your Indian journeys..." else "Ready to sign in...",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                        color = Color.White.copy(alpha = 0.9f),
-                        textAlign = TextAlign.Center
-                    )
-                    LinearProgressIndicator(
-                        progress = { ((timelineSec - 2.8f) / 3.0f).coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(999.dp)),
-                        color = monoPink,
-                        trackColor = Color.White.copy(alpha = 0.16f)
-                    )
-                }
-            }
-        }
     }
 }
 

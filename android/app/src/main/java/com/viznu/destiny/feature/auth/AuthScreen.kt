@@ -1,6 +1,7 @@
 package com.viznu.destiny.feature.auth
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -42,8 +43,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -107,27 +111,25 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Frosted Ice-Fog Glass Box for Sign-In Form (blurred mist scoped strictly to the box)
-            val iceShape = RoundedCornerShape(28.dp)
+            // Transparent Foggy Raindrop Glass Box for Sign-In Form (blurred mist + droplets scoped strictly to the box)
+            val fogShape = RoundedCornerShape(28.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(iceShape)
+                    .clip(fogShape)
             ) {
+                // Soft neutral translucent fog mist backdrop (no bluish tint)
                 Box(
                     modifier = Modifier
                         .matchParentSize()
                         .blur(26.dp)
                         .background(
-                            brush = Brush.linearGradient(
+                            brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    Color(0x5CE0F4FF),
-                                    Color(0x3D9AD4F5),
-                                    Color(0x336AA8D8),
-                                    Color(0x4FCDEEFF)
-                                ),
-                                start = Offset.Zero,
-                                end = Offset(900f, 1100f)
+                                    Color.White.copy(alpha = 0.11f),
+                                    Color.White.copy(alpha = 0.05f),
+                                    Color.Black.copy(alpha = 0.16f)
+                                )
                             )
                         )
                 ) {
@@ -137,41 +139,121 @@ fun AuthScreen(
                             .background(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        Color(0x55FFFFFF),
-                                        Color(0x28BCE6FF),
-                                        Color(0x1814283C)
+                                        Color.White.copy(alpha = 0.13f),
+                                        Color.White.copy(alpha = 0.03f),
+                                        Color.Transparent
                                     ),
-                                    center = Offset(220f, 140f),
-                                    radius = 720f
+                                    center = Offset(240f, 160f),
+                                    radius = 680f
                                 )
                             )
                     )
                 }
 
+                // Transparent condensation & raindrops overlay on frosted glass
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val w = size.width
+                    val h = size.height
+
+                    // Raindrop streaks gently sliding down the misty pane
+                    val streaks = listOf(
+                        Triple(0.14f, 0.10f, 0.11f),
+                        Triple(0.84f, 0.14f, 0.14f),
+                        Triple(0.28f, 0.44f, 0.09f),
+                        Triple(0.73f, 0.56f, 0.12f),
+                        Triple(0.49f, 0.72f, 0.10f)
+                    )
+                    streaks.forEach { (fx, fy, lenFrac) ->
+                        val x = w * fx
+                        val yStart = h * fy
+                        val yEnd = yStart + h * lenFrac
+                        drawLine(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = 0.22f),
+                                    Color.White.copy(alpha = 0.34f)
+                                ),
+                                startY = yStart,
+                                endY = yEnd
+                            ),
+                            start = Offset(x, yStart),
+                            end = Offset(x, yEnd),
+                            strokeWidth = 2.2f,
+                            cap = StrokeCap.Round
+                        )
+                    }
+
+                    // Translucent water droplets with top specular reflection & soft drop shadow
+                    val drops = listOf(
+                        Triple(0.14f, 0.21f, 8.5f),
+                        Triple(0.84f, 0.28f, 10.0f),
+                        Triple(0.28f, 0.53f, 7.5f),
+                        Triple(0.73f, 0.68f, 9.0f),
+                        Triple(0.49f, 0.82f, 8.0f),
+                        Triple(0.08f, 0.38f, 4.5f),
+                        Triple(0.21f, 0.08f, 5.0f),
+                        Triple(0.39f, 0.13f, 4.0f),
+                        Triple(0.62f, 0.09f, 5.5f),
+                        Triple(0.91f, 0.43f, 4.5f),
+                        Triple(0.16f, 0.76f, 5.0f),
+                        Triple(0.88f, 0.86f, 5.5f),
+                        Triple(0.60f, 0.41f, 4.0f),
+                        Triple(0.43f, 0.29f, 3.8f),
+                        Triple(0.93f, 0.12f, 3.8f),
+                        Triple(0.06f, 0.64f, 4.2f),
+                        Triple(0.67f, 0.90f, 4.2f),
+                        Triple(0.33f, 0.89f, 3.6f)
+                    )
+                    drops.forEach { (fx, fy, r) ->
+                        val cx = w * fx
+                        val cy = h * fy
+                        val rx = r * 0.9f
+                        val ry = r * 1.15f
+                        // Subtle shadow under droplet
+                        drawOval(
+                            color = Color.Black.copy(alpha = 0.20f),
+                            topLeft = Offset(cx - rx + 1.2f, cy - ry + 2.0f),
+                            size = Size(rx * 2f, ry * 2f)
+                        )
+                        // Clear droplet body
+                        drawOval(
+                            color = Color.White.copy(alpha = 0.10f),
+                            topLeft = Offset(cx - rx, cy - ry),
+                            size = Size(rx * 2f, ry * 2f)
+                        )
+                        // Delicate rim
+                        drawOval(
+                            color = Color.White.copy(alpha = 0.28f),
+                            topLeft = Offset(cx - rx, cy - ry),
+                            size = Size(rx * 2f, ry * 2f),
+                            style = Stroke(width = 1.0f)
+                        )
+                        // Top-left specular catchlight
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.52f),
+                            radius = r * 0.28f,
+                            center = Offset(cx - rx * 0.32f, cy - ry * 0.34f)
+                        )
+                    }
+                }
+
+                // Neutral frosted rim border
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.54f),
-                                    Color(0x26D9F3FF),
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.66f)
-                                )
-                            )
-                        )
                         .border(
                             border = BorderStroke(
-                                width = 1.25.dp,
+                                width = 1.dp,
                                 brush = Brush.linearGradient(
                                     colors = listOf(
-                                        Color(0xA6E8F8FF),
-                                        Color(0x459CD5F5),
-                                        Color(0x88FFFFFF)
+                                        Color.White.copy(alpha = 0.34f),
+                                        Color.White.copy(alpha = 0.10f),
+                                        Color.White.copy(alpha = 0.24f)
                                     )
                                 )
                             ),
-                            shape = iceShape
+                            shape = fogShape
                         )
                 )
 
@@ -194,9 +276,9 @@ fun AuthScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = Color(0x66C7E9FF),
-                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.36f)
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.32f),
+                            focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                            unfocusedContainerColor = Color.White.copy(alpha = 0.04f)
                         )
                     )
 
@@ -224,9 +306,9 @@ fun AuthScreen(
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = Color(0x66C7E9FF),
-                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.36f)
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.32f),
+                    focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                    unfocusedContainerColor = Color.White.copy(alpha = 0.04f)
                 )
             )
 

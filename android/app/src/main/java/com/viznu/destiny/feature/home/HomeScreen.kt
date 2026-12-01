@@ -1,6 +1,6 @@
 package com.viznu.destiny.feature.home
 
-import androidx.compose.animation.AnimatedVisibility
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -117,7 +117,7 @@ fun HomeScreen(
     expenses: List<Expense> = emptyList(),
     onCreateTripClick: (String) -> Unit,
     onAddExpenseClick: () -> Unit,
-    onPlanTripClick: () -> Unit,
+    onPlanTripClick: () -> Unit = {},
     onStartJourneyClick: () -> Unit,
     onTripClick: (String) -> Unit,
     onSeeAllActivityClick: () -> Unit,
@@ -169,9 +169,7 @@ fun HomeScreen(
     } else {
         pState.bundle?.destination ?: (activeTrip?.destination ?: "India")
     }
-    val bookmarkedTitles = remember(pState.bookmarks) {
-        pState.bookmarks.map { it.title }.toSet()
-    }
+
 
     LaunchedEffect(activeTrip?.destination) {
         val tripDest = activeTrip?.destination?.trim().orEmpty()
@@ -520,18 +518,7 @@ fun HomeScreen(
                     }
                 }
 
-                // 5. Live Weather summary
-                if (bundle != null) {
-                    item {
-                        WeatherCard(
-                            weather = bundle.weather,
-                            reduceMotion = reduceMotion,
-                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                        )
-                    }
-                }
-
-                // 6. Recent Activity (Shared Expenses lives in the top floating pills)
+                // 5. Recent Activity (Live Weather & Shared Expenses live in the top floating pills)
                 if (activeTrip != null) {
 
                     item {

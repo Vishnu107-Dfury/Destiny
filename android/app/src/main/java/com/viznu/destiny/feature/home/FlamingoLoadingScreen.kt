@@ -456,6 +456,38 @@ fun AppLaunchSplashScreen(
                 )
             }
         }
+
+        // Sleek pink loading line sweeping left-to-right at the bottom after the logo stage
+        if (timelineSec >= 2.8f) {
+            val lineProgress = ((timelineSec - 2.8f) / 3.0f).coerceIn(0f, 1f)
+            val lineAlpha = ((timelineSec - 2.8f) / 0.35f).coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 42.dp, start = 40.dp, end = 40.dp)
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .alpha(lineAlpha)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.14f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(lineProgress.coerceAtLeast(0.03f))
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color(0xFFF472B6),
+                                    monoPink,
+                                    Color(0xFFFFA8C8)
+                                )
+                            )
+                        )
+                )
+            }
+        }
     }
 }
 

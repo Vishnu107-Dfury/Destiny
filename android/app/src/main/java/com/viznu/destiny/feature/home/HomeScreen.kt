@@ -7,9 +7,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.clickable
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -310,25 +313,39 @@ fun HomeScreen(
                     .fillMaxSize()
                     .padding(top = innerPadding.calculateTopPadding())
             ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        top = DestinySpacing.xs,
-                        bottom = 116.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(DestinySpacing.xl)
-                ) {
-                    // 1. BIG HERO CAROUSEL BELOW TOP NAVBAR WITH FLOATING PILLS ABOVE IT
-                    item {
-                        Box(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Floating horizontally scrollable pills pinned right below top bar (always visible)
+                    DestinyQuickActionPills(
+                        onPlanTripClick = { onCreateTripClick("") },
+                        onSharedExpensesClick = onOpenSharedExpenses,
+                        onExploreClick = onOpenExploreIndia,
+                        onTodoClick = onOpenTodoList,
+                        onTravelAssistanceClick = onOpenAiChat,
+                        weatherLabel = liveWeather?.let { "${it.currentTemp}°C • ${it.condition}" } ?: "Weather",
+                        onWeatherClick = { showWeatherDialog = true },
+                        modifier = Modifier.padding(top = DestinySpacing.xs, bottom = DestinySpacing.xs)
+                    )
+
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentPadding = PaddingValues(
+                            top = DestinySpacing.sm,
+                            bottom = 116.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(DestinySpacing.xl)
+                    ) {
+                        // 1. HERO CAROUSEL OR CLEAN "PLAN YOUR JOURNEY" CARD
+                        item {
                             val hasSelectedDest = activeTrip != null || pState.activeTripState.isActive
                             if (bundle != null && bundle.carousel.isNotEmpty()) {
                                 DestinationCarousel(
                                     destination = bundle.destination,
                                     items = bundle.carousel,
                                     onSelectItem = { selectedPlaceDetail = it },
-                                    topOverlayClearance = 72.dp
+                                    topOverlayClearance = 8.dp
                                 )
                             } else if (hasSelectedDest) {
                                 // Strict destination-only loading hero (never shows other places)
@@ -336,7 +353,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = DestinySpacing.lg)
-                                        .height(340.dp)
+                                        .height(260.dp)
                                         .clip(RoundedCornerShape(24.dp))
                                         .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                     contentAlignment = Alignment.Center
@@ -344,7 +361,7 @@ fun HomeScreen(
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(DestinySpacing.md),
-                                        modifier = Modifier.padding(top = 56.dp, start = 24.dp, end = 24.dp)
+                                        modifier = Modifier.padding(24.dp)
                                     ) {
                                         if (pState.isLoading) {
                                             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -367,25 +384,55 @@ fun HomeScreen(
                                     }
                                 }
                             } else {
-                                // No destination selected yet: clean hero prompt (Explore India holds other places)
-                                Box(
+                                // Single clean hero card with the ONLY "Plan a Trip" button on Home
+                                Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = DestinySpacing.lg)
-                                        .height(300.dp)
-                                        .clip(RoundedCornerShape(24.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                        .padding(top = 74.dp, start = 20.dp, end = 20.dp, bottom = 20.dp),
-                                    contentAlignment = Alignment.BottomStart
+                                        .padding(horizontal = DestinySpacing.lg),
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                                 ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(DestinySpacing.sm)) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(
+                                                Brush.linearGradient(
+                                                    colors = listOf(
+                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                                                        Color.Transparent
+                                                    )
+                                                )
+                                            )
+                                            .padding(20.dp),
+                                        verticalArrangement = Arrangement.spacedBy(DestinySpacing.md)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.CardTravel,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Text(
+                                                text = "INDIA TRIP PLANNER",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    letterSpacing = 1.sp
+                                                ),
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                         Text(
-                                            text = "Plan Your Next Journey",
+                                            text = "Plan Your Journey",
                                             style = MaterialTheme.typography.headlineMedium,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = "Pick a destination to unlock HD place & food guides, live weather, and route checkpoints.",
+                                            text = "Pick a destination to unlock HD place & food guides, live route maps, and shared trip expenses.",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -396,22 +443,7 @@ fun HomeScreen(
                                     }
                                 }
                             }
-
-                            // Floating horizontally scrollable pills overlaid ABOVE the hero carousel
-                            DestinyQuickActionPills(
-                                onPlanTripClick = { onCreateTripClick("") },
-                                onSharedExpensesClick = onOpenSharedExpenses,
-                                onExploreClick = onOpenExploreIndia,
-                                onTodoClick = onOpenTodoList,
-                                onTravelAssistanceClick = onOpenAiChat,
-                                weatherLabel = liveWeather?.let { "${it.currentTemp}°C • ${it.condition}" } ?: "Weather",
-                                onWeatherClick = { showWeatherDialog = true },
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(top = 8.dp)
-                            )
                         }
-                    }
 
                     // 2. Indian Language Greeting & Unique Travel Quote
                     item {
@@ -447,17 +479,68 @@ fun HomeScreen(
                         }
                     }
 
-                // 3. Trip Hub right below the intro quote
+                // 3. Trip Hub / Customized Home Companion Card below intro quote
                 if (activeTrip == null) {
                     item {
-                        DestinyEmptyState(
-                            title = "No Active Trips Yet",
-                            description = "Choose Private, Public, or One-Day travel to plan your journey and track expenses.",
-                            buttonText = "Plan a Trip",
-                            onButtonClick = { onCreateTripClick("") },
-                            mood = FinzoMood.CURIOUS,
-                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                        )
+                        DestinyCard(modifier = Modifier.padding(horizontal = DestinySpacing.lg)) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(DestinySpacing.md)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(DestinySpacing.md)
+                                ) {
+                                    FinzoMascot(size = 76.dp, mood = FinzoMood.CURIOUS)
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "No Active Trips Yet",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Choose Private, Public, or One-Day travel in Plan a Trip above, or discover places with FINZO.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(DestinySpacing.sm)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onOpenExploreIndia,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Explore,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Explore India")
+                                    }
+                                    OutlinedButton(
+                                        onClick = onOpenAiChat,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Ask AI")
+                                    }
+                                }
+                            }
+                        }
                     }
                 } else {
                     item {
@@ -561,6 +644,7 @@ fun HomeScreen(
                             }
                         }
                     }
+                }
                 }
             }
 

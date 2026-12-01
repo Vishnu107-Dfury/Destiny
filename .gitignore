@@ -1,0 +1,35 @@
+# Dependencies & build outputs
+node_modules/
+.next/
+out/
+dist/
+build/
+.gradle/
+functions/lib/
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+
+# Secrets, local config, and keystores (NEVER commit these)
+.env
+.env.local
+.env.*.local
+functions/.env
+destiny-web/.env.local
+android/local.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*serviceAccount*.json
+*firebase-adminsdk*.json
+
+# Large binary archives
+*.zip
+android/**/*.apk
+android/**/*.aab

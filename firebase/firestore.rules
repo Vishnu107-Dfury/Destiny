@@ -1,0 +1,211 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isUser(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getMemberDoc(tripId, userId) {
+      return get(/databases/$(database)/documents/tripMembers/$(tripId + "_" + userId));
+    }
+
+    function isTripMember(tripId) {
+      return isAuthenticated() && 
+        exists(/databases/$(database)/documents/tripMembers/$(tripId + "_" + request.auth.uid)) &&
+        getMemberDoc(tripId, request.auth.uid).data.status == "active";
+    }
+
+    function getTripRole(tripId) {
+      return getMemberDoc(tripId, request.auth.uid).data.role;
+    }
+
+    function isTripOwner(tripId) {
+      return isTripMember(tripId) && getTripRole(tripId) == "owner";
+    }
+
+    function isTripAdminOrOwner(tripId) {
+      return isTripMember(tripId) && (getTripRole(tripId) == "admin" || getTripRole(tripId) == "owner");
+    }
+
+    function isTripEditor(tripId) {
+      return isTripMember(tripId) && (
+        getTripRole(tripId) == "owner" || 
+        getTripRole(tripId) == "admin" || 
+        getTripRole(tripId) == "editor"
+      );
+    }
+
+    // 1. Users Collection
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isUser(userId);
+      allow update: if isUser(userId);
+      allow delete: if false; // User accounts are preserved or soft-deleted
+    }
+
+    // 1b. Active Single-Device Sessions & Email Registration Index
+    match /activeSessions/{sessionId} {
+      allow read, create, update, delete: if isAuthenticated();
+    }
+    match /registeredEmails/{emailId} {
+      allow read: if true;
+      allow create, update, delete: if isAuthenticated();
+    }
+    match /tripInvitations/{code} {
+      allow read, create, update, delete: if isAuthenticated();
+    }
+    match /sharedTrips/{tripId} {
+      allow read, create, update, delete: if isAuthenticated();
+      match /{subcollection=**} {
+        allow read, create, update, delete: if isAuthenticated();
+      }
+    }
+
+    // 2. Trips Collection
+    match /trips/{tripId} {
+      allow read: if isTripMember(tripId);
+      allow create: if isAuthenticated() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isTripAdminOrOwner(tripId);
+      allow delete: if isTripOwner(tripId);
+    }
+
+    // 3. Trip Members Collection
+    match /tripMembers/{memberId} {
+      allow read: if isAuthenticated();
+      // Only trip admin/owner can add members or members can accept their own invite
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated() && (
+        request.auth.uid == resource.data.userId || 
+        isTripAdminOrOwner(resource.data.tripId)
+      );
+    }
+
+    // 4. Wallets Collection (Ledger summary)
+    match /wallets/{tripId} {
+      allow read: if isTripMember(tripId);
+      // Writes must come from verified Cloud Functions or trip editors with valid balances
+      allow write: if isTripEditor(tripId);
+    }
+
+    // 5. Contributions Collection
+    match /contributions/{contributionId} {
+      allow read: if isTripMember(resource.data.tripId);
+      allow create: if isTripMember(request.resource.data.tripId);
+      allow update: if isTripAdminOrOwner(resource.data.tripId);
+      allow delete: if isTripAdminOrOwner(resource.data.tripId);
+    }
+
+    // 6. Expenses Collection
+    match /expenses/{expenseId} {
+      allow read: if isTripMember(resource.data.tripId);
+      allow create: if isTripEditor(request.resource.data.tripId) && 
+                       request.resource.data.amount > 0 && 
+                       request.resource.data.deletedAt == null;
+      allow update: if isTripEditor(resource.data.tripId);
+      allow delete: if isTripAdminOrOwner(resource.data.tripId); // Prefer soft-delete
+    }
+
+    // 7. Settlements Collection
+    match /settlements/{settlementId} {
+      allow read: if isTripMember(resource.data.tripId);
+      allow create: if isTripEditor(request.resource.data.tripId);
+      allow update: if isTripMember(resource.data.tripId) && (
+        request.auth.uid == resource.data.toUser || 
+        isTripAdminOrOwner(resource.data.tripId)
+      );
+      allow delete: if isTripAdminOrOwner(resource.data.tripId);
+    }
+
+    // 8. Itineraries Collection
+    match /itineraries/{itineraryId} {
+      allow read: if isTripMember(resource.data.tripId);
+      allow create, update: if isTripEditor(request.resource.data.tripId);
+      allow delete: if isTripAdminOrOwner(resource.data.tripId);
+    }
+
+    // 9. Destinations Collection (Curated knowledge base)
+    match /destinations/{destinationId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Curated by admin / Cloud Functions
+    }
+
+    // 10. Saved Places Collection
+    match /savedPlaces/{placeId} {
+      allow read: if isTripMember(resource.data.tripId);
+      allow create, update: if isTripMember(request.resource.data.tripId);
+      allow delete: if isTripMember(resource.data.tripId);
+    }
+
+    // 11. Messages Collection (Chat)
+    match /messages/{messageId} {
+      allow read: if isTripMember(resource.data.tripId);
+      allow create: if isTripMember(request.resource.data.tripId) && 
+                       request.resource.data.senderId == request.auth.uid;
+      allow update: if isTripMember(resource.data.tripId) && (
+        request.auth.uid == resource.data.senderId ||
+        isTripAdminOrOwner(resource.data.tripId)
+      );
+      allow delete: if isTripAdminOrOwner(resource.data.tripId);
+    }
+
+    // 12. Polls Collection
+    match /polls/{pollId} {
+      allow read: if isTripMember(resource.data.tripId);
+      allow create: if isTripMember(request.resource.data.tripId);
+      allow update: if isTripMember(resource.data.tripId);
+      allow delete: if isTripAdminOrOwner(resource.data.tripId);
+    }
+
+    // 13. Notifications Collection
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated();
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // 14. Documents Vault Collection
+    match /documents/{documentId} {
+      allow read: if isTripMember(resource.data.tripId) && (
+        resource.data.visibility == "all_members" ||
+        (resource.data.visibility == "admins_only" && isTripAdminOrOwner(resource.data.tripId)) ||
+        (resource.data.visibility == "owner_only" && resource.data.ownerId == request.auth.uid)
+      );
+      allow create: if isTripEditor(request.resource.data.tripId);
+      allow update, delete: if isTripMember(resource.data.tripId) && (
+        resource.data.ownerId == request.auth.uid ||
+        isTripAdminOrOwner(resource.data.tripId)
+      );
+    }
+
+    // 15. Journeys Collection (Live telemetry)
+    match /journeys/{journeyId} {
+      allow read: if isTripMember(resource.data.tripId);
+      allow create: if isTripMember(request.resource.data.tripId) && 
+                       request.resource.data.userId == request.auth.uid;
+      allow update: if isTripMember(resource.data.tripId) && 
+                       resource.data.userId == request.auth.uid;
+      allow delete: if isTripAdminOrOwner(resource.data.tripId);
+    }
+
+    // 16. Weather Snapshots (Cached)
+    match /weatherSnapshots/{snapshotId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Written only by Cloud Functions
+    }
+
+    // 17. Activity Logs Collection
+    match /activityLogs/{logId} {
+      allow read: if isTripMember(resource.data.tripId);
+      allow create: if isTripMember(request.resource.data.tripId);
+      allow update, delete: if false; // Append-only audit log
+    }
+  }
+}

@@ -41,178 +41,87 @@ fun DestinyBirdLogo(
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val deepTeal = Color(0xFF0E5E5B)
-        val mintTeal = Color(0xFF8FD3CB)
-        val flamingoPink = Color(0xFFE8789F)
-        val softBlush = Color(0xFFFFB2CD)
-        val warmAmber = Color(0xFFE9A23B)
-        val coral = Color(0xFFD65A31)
+        val pinkStart = Color(0xFFFE1256)
+        val pinkMid = Color(0xFFEE165E)
+        val roseEnd = Color(0xFFDF196C)
 
-        // Layered twilight-teal emblem badge with warm upper-right beacon aura
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0xFF146260), deepTeal, Color(0xFF072527)),
-                center = Offset(w * 0.44f, h * 0.44f),
-                radius = w * 0.56f
-            ),
-            radius = w * 0.48f,
-            center = Offset(w * 0.5f, h * 0.5f)
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(warmAmber.copy(alpha = 0.22f), Color.Transparent),
-                center = Offset(w * 0.74f, h * 0.28f),
-                radius = w * 0.36f
-            ),
-            radius = w * 0.48f,
-            center = Offset(w * 0.5f, h * 0.5f)
-        )
-
-        // Crisp multi-stop emblem border
+        // Vibrant crimson-to-rose circular gradient backdrop
         drawCircle(
             brush = Brush.linearGradient(
-                colors = listOf(
-                    mintTeal.copy(alpha = 0.80f),
-                    flamingoPink.copy(alpha = 0.72f),
-                    warmAmber.copy(alpha = 0.75f)
-                )
+                colors = listOf(pinkStart, pinkMid, roseEnd),
+                start = Offset.Zero,
+                end = Offset(w, h)
             ),
-            radius = w * 0.48f,
-            center = Offset(w * 0.5f, h * 0.5f),
-            style = Stroke(width = w * 0.032f)
+            radius = w * 0.49f,
+            center = Offset(w * 0.5f, h * 0.5f)
         )
 
-        // Destination Pin at upper-right with subtle landing ripple
-        val pinX = w * 0.75f
-        val pinY = h * 0.28f
-        val pinR = w * 0.10f
-        val pinTipY = pinY + pinR * 1.55f
-
-        drawOval(
-            color = warmAmber.copy(alpha = 0.30f),
-            topLeft = Offset(pinX - pinR * 1.15f, pinTipY - pinR * 0.28f),
-            size = Size(pinR * 2.3f, pinR * 0.75f),
-            style = Stroke(width = w * 0.018f)
-        )
-
-        // Dotted journey arc sweeping from origin trail up into the destination pin base
-        val routeArc = Path().apply {
-            moveTo(w * 0.17f, h * 0.75f)
-            cubicTo(w * 0.38f, h * 0.83f, w * 0.65f, h * 0.67f, pinX, pinTipY + w * 0.01f)
-        }
-        drawPath(
-            path = routeArc,
-            brush = Brush.horizontalGradient(listOf(mintTeal, warmAmber, coral)),
-            style = Stroke(
-                width = w * 0.038f,
-                cap = StrokeCap.Round,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 0.055f, w * 0.05f), 0f)
-            )
-        )
-        drawCircle(
-            color = mintTeal,
-            radius = w * 0.025f,
-            center = Offset(w * 0.17f, h * 0.75f)
-        )
-
-        drawCircle(
-            color = warmAmber.copy(alpha = 0.28f),
-            radius = pinR * 1.9f,
-            center = Offset(pinX, pinY)
-        )
-        val pinBody = Path().apply {
-            moveTo(pinX, pinTipY)
-            cubicTo(pinX - pinR * 1.30f, pinY + pinR * 0.35f, pinX - pinR * 1.15f, pinY - pinR * 1.10f, pinX, pinY - pinR * 1.10f)
-            cubicTo(pinX + pinR * 1.15f, pinY - pinR * 1.10f, pinX + pinR * 1.30f, pinY + pinR * 0.35f, pinX, pinTipY)
-            close()
-        }
-        drawPath(
-            path = pinBody,
-            brush = Brush.verticalGradient(listOf(Color(0xFFF6C25B), warmAmber, coral))
-        )
-        drawCircle(
-            color = Color(0xFFFFFBF2),
-            radius = pinR * 0.40f,
-            center = Offset(pinX, pinY - pinR * 0.10f)
-        )
-
-        // Far secondary wing accent for depth
-        val farWing = Path().apply {
-            moveTo(w * 0.36f, h * 0.51f)
-            cubicTo(w * 0.34f, h * 0.33f, w * 0.41f, h * 0.21f, w * 0.51f, h * 0.25f)
-            cubicTo(w * 0.45f, h * 0.34f, w * 0.44f, h * 0.44f, w * 0.46f, h * 0.51f)
-            close()
-        }
-        drawPath(path = farWing, color = coral.copy(alpha = 0.85f))
-
-        // Slender tucked flamingo legs gliding cleanly above the route trail
-        drawLine(
-            color = mintTeal,
-            start = Offset(w * 0.31f, h * 0.59f),
-            end = Offset(w * 0.19f, h * 0.67f),
-            strokeWidth = w * 0.021f,
-            cap = StrokeCap.Round
-        )
-        drawLine(
-            color = softBlush,
-            start = Offset(w * 0.34f, h * 0.61f),
-            end = Offset(w * 0.22f, h * 0.70f),
-            strokeWidth = w * 0.021f,
-            cap = StrokeCap.Round
-        )
-
-        // Primary arched soaring wing (soft pink -> coral gradient + feathered edge)
-        val raisedWing = Path().apply {
-            moveTo(w * 0.28f, h * 0.56f)
-            cubicTo(w * 0.19f, h * 0.38f, w * 0.24f, h * 0.19f, w * 0.42f, h * 0.21f)
-            cubicTo(w * 0.36f, h * 0.29f, w * 0.36f, h * 0.38f, w * 0.41f, h * 0.43f)
-            cubicTo(w * 0.37f, h * 0.47f, w * 0.40f, h * 0.51f, w * 0.44f, h * 0.54f)
-            close()
-        }
-        drawPath(
-            path = raisedWing,
-            brush = Brush.linearGradient(listOf(softBlush, flamingoPink, coral))
-        )
-
-        // Sculpted flamingo body + graceful S-neck reaching toward the destination pin
-        val bodyAndNeck = Path().apply {
-            // Tail tip
-            moveTo(w * 0.23f, h * 0.59f)
-            cubicTo(w * 0.32f, h * 0.49f, w * 0.45f, h * 0.48f, w * 0.51f, h * 0.52f)
-            // Upper curve of S-neck leading gracefully up toward the pin
-            cubicTo(w * 0.56f, h * 0.45f, w * 0.46f, h * 0.33f, w * 0.54f, h * 0.26f)
-            cubicTo(w * 0.58f, h * 0.22f, w * 0.63f, h * 0.24f, w * 0.64f, h * 0.28f)
-            // Classic hooked flamingo beak aiming at the pin
-            quadraticBezierTo(w * 0.66f, h * 0.32f, w * 0.62f, h * 0.33f)
-            quadraticBezierTo(w * 0.60f, h * 0.29f, w * 0.57f, h * 0.295f)
-            // Throat & chest sweeping smoothly back to belly & tail
-            cubicTo(w * 0.52f, h * 0.35f, w * 0.62f, h * 0.47f, w * 0.53f, h * 0.57f)
-            cubicTo(w * 0.45f, h * 0.64f, w * 0.31f, h * 0.64f, w * 0.23f, h * 0.59f)
-            close()
-        }
-        drawPath(
-            path = bodyAndNeck,
-            brush = Brush.linearGradient(listOf(softBlush, flamingoPink, Color(0xFFDF5E8A)))
-        )
-
-        // Dark-tipped beak detail & expressive crisp eye
-        val beakTip = Path().apply {
-            moveTo(w * 0.625f, h * 0.28f)
-            quadraticBezierTo(w * 0.655f, h * 0.305f, w * 0.62f, h * 0.33f)
-            quadraticBezierTo(w * 0.61f, h * 0.305f, w * 0.625f, h * 0.28f)
-            close()
-        }
-        drawPath(path = beakTip, color = Color(0xFF1F2937))
-        drawCircle(
+        // Crisp white open Compass / Map Pin Ring with bottom pointer opening
+        val ringCenter = Offset(w * 0.5f, h * 0.485f)
+        val ringRadius = w * 0.365f
+        val ringStroke = w * 0.068f
+        drawArc(
             color = Color.White,
-            radius = w * 0.015f,
-            center = Offset(w * 0.595f, h * 0.268f)
+            startAngle = 104f,
+            sweepAngle = 332f,
+            useCenter = false,
+            topLeft = Offset(ringCenter.x - ringRadius, ringCenter.y - ringRadius),
+            size = Size(ringRadius * 2f, ringRadius * 2f),
+            style = Stroke(width = ringStroke, cap = StrokeCap.Butt)
         )
-        drawCircle(
-            color = Color(0xFF0F172A),
-            radius = w * 0.008f,
-            center = Offset(w * 0.597f, h * 0.268f)
+
+        // Downward destination pin triangle chevron nested in the bottom gap
+        val pinChevron = Path().apply {
+            moveTo(w * 0.448f, h * 0.818f)
+            lineTo(w * 0.552f, h * 0.818f)
+            lineTo(w * 0.500f, h * 0.902f)
+            close()
+        }
+        drawPath(path = pinChevron, color = Color.White)
+
+        // Vertical standing flamingo leg aligned directly above the pin pointer
+        drawRect(
+            color = Color.White,
+            topLeft = Offset(w * 0.488f, h * 0.575f),
+            size = Size(w * 0.024f, h * 0.200f)
         )
+
+        // Arched upper wing with split tail & sharp diagonal geometric cut
+        val wingPath = Path().apply {
+            moveTo(w * 0.525f, h * 0.435f)
+            cubicTo(w * 0.455f, h * 0.355f, w * 0.345f, h * 0.375f, w * 0.280f, h * 0.572f)
+            lineTo(w * 0.345f, h * 0.536f)
+            lineTo(w * 0.335f, h * 0.562f)
+            close()
+        }
+        drawPath(path = wingPath, color = Color.White)
+
+        // Lower rounded breast + graceful S-curved neck + sculpted crown
+        val bodyNeckPath = Path().apply {
+            moveTo(w * 0.358f, h * 0.580f)
+            // Smooth belly curve sweeping right past the leg base up the outer chest
+            cubicTo(w * 0.460f, h * 0.618f, w * 0.612f, h * 0.590f, w * 0.640f, h * 0.485f)
+            // Outer S-neck rising to crown
+            cubicTo(w * 0.660f, h * 0.405f, w * 0.515f, h * 0.345f, w * 0.530f, h * 0.268f)
+            cubicTo(w * 0.542f, h * 0.228f, w * 0.612f, h * 0.228f, w * 0.625f, h * 0.270f)
+            // Brow notch
+            lineTo(w * 0.602f, h * 0.276f)
+            lineTo(w * 0.608f, h * 0.285f)
+            // Inner head & S-neck returning cleanly to diagonal chest cut
+            cubicTo(w * 0.576f, h * 0.268f, w * 0.556f, h * 0.305f, w * 0.588f, h * 0.365f)
+            cubicTo(w * 0.612f, h * 0.410f, w * 0.592f, h * 0.455f, w * 0.542f, h * 0.458f)
+            close()
+        }
+        drawPath(path = bodyNeckPath, color = Color.White)
+
+        // Distinct curved downward hooked beak separated by a crisp hairline notch
+        val beakPath = Path().apply {
+            moveTo(w * 0.615f, h * 0.284f)
+            cubicTo(w * 0.656f, h * 0.292f, w * 0.662f, h * 0.338f, w * 0.635f, h * 0.358f)
+            cubicTo(w * 0.634f, h * 0.325f, w * 0.626f, h * 0.305f, w * 0.615f, h * 0.284f)
+            close()
+        }
+        drawPath(path = beakPath, color = Color.White)
     }
 }
 

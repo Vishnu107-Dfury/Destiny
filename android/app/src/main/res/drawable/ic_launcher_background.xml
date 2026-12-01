@@ -7,34 +7,19 @@
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:centerX="48"
-                android:centerY="48"
-                android:gradientRadius="72"
-                android:type="radial">
+                android:endX="108"
+                android:endY="108"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
                 <item
-                    android:color="#FF146260"
+                    android:color="#FFFE1256"
                     android:offset="0.0" />
                 <item
-                    android:color="#FF0E5E5B"
-                    android:offset="0.55" />
+                    android:color="#FFEE165E"
+                    android:offset="0.5" />
                 <item
-                    android:color="#FF072527"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path android:pathData="M34,0h74v74h-74z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:centerX="76"
-                android:centerY="34"
-                android:gradientRadius="36"
-                android:type="radial">
-                <item
-                    android:color="#38E9A23B"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00E9A23B"
+                    android:color="#FFDF196C"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>

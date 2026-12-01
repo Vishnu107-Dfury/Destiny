@@ -3,35 +3,47 @@ package com.viznu.destiny.data.auth
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.Firebase
 import com.google.firebase.auth.AuthResult
-import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.auth
 import com.google.firebase.auth.userProfileChangeRequest
 import com.viznu.destiny.data.remote.BackendHttpException
 import com.viznu.destiny.data.remote.DestinyMongoApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.util.UUID
+import kotlin.coroutines.resume
 
 /**
  * Handles user authentication via Firebase Auth ONLY for login/registration/OAuth,
@@ -324,42 +336,27 @@ object AuthService {
 
         val webClientId = context.getString(webClientIdRes)
         val activity = context.findActivity()
-        val pendingResult = runCatching { auth.pendingAuthResult?.await() }.getOrNull()
 
-        val authResult = if (pendingResult != null) {
-            pendingResult
-        } else if (activity != null) {
-            val provider = OAuthProvider.newBuilder("google.com")
-                .addCustomParameter("prompt", "select_account")
-                .build()
-            var oauthResult: AuthResult? = null
-            var fallbackToCredMan = false
-            withTimeoutOrNull(90000L) {
-                try {
-                    oauthResult = auth.startActivityForSignInWithProvider(activity, provider).await()
-                } catch (_: FirebaseAuthUserCollisionException) {
-                    error("This email is already registered. Please sign in with your email and password.")
-                } catch (e: Exception) {
-                    val msg = e.localizedMessage.orEmpty()
-                    Log.w(TAG, "OAuthProvider Google sign-in failed: $msg", e)
-                    if (msg.contains("no browser", ignoreCase = true) ||
-                        msg.contains("activity not found", ignoreCase = true) ||
-                        msg.contains("custom tab", ignoreCase = true)
-                    ) {
-                        fallbackToCredMan = true
-                    } else if (msg.contains("cancel", ignoreCase = true) ||
-                        (e as? FirebaseAuthException)?.errorCode == "ERROR_WEB_CONTEXT_CANCELED"
-                    ) {
-                        error("Google Sign-In was cancelled.")
-                    } else {
-                        error(msg.ifBlank { "Google Sign-In failed. Please try again." })
-                    }
+        // Never launch Firebase's browser Custom Tab OAuth redirect (`startActivityForSignInWithProvider`),
+        // because modern Android Chrome/Custom Tabs partition sessionStorage and fail with
+        // "Unable to process request due to missing initial state".
+        // Use native Google Play Services Sign-In first, with native Credential Manager fallback.
+        val authResult: AuthResult = if (activity is ComponentActivity) {
+            val playServicesAttempt = runCatching {
+                signInViaPlayServices(activity, webClientId)
+            }
+            playServicesAttempt.getOrElse { playErr ->
+                Log.w(TAG, "Play Services Google Sign-In error: ${playErr.message}", playErr)
+                if (playErr is UserCancelledGoogleSignInException) {
+                    error("Google Sign-In was cancelled.")
                 }
-            } ?: if (!fallbackToCredMan) error("Google sign-in timed out. Please try again.") else Unit
-
-            oauthResult ?: signInViaCredentialManager(activity, webClientId)
+                if (playErr is AlreadyPasswordRegisteredException) {
+                    error(playErr.message ?: "This email is already registered. Please sign in with your email and password.")
+                }
+                signInViaCredentialManager(activity, webClientId)
+            }
         } else {
-            signInViaCredentialManager(context, webClientId)
+            signInViaCredentialManager(activity ?: context, webClientId)
         }
 
         val user = authResult.user ?: error("Google sign-in failed: user is null.")
@@ -379,6 +376,77 @@ object AuthService {
 
         verifyAndAcquireSingleDeviceLock(context, user, googleEmail, provider = "google.com")
         user
+    }
+
+    private class UserCancelledGoogleSignInException : Exception("Google Sign-In was cancelled.")
+    private class AlreadyPasswordRegisteredException(message: String) : Exception(message)
+
+    @Suppress("DEPRECATION")
+    private suspend fun signInViaPlayServices(
+        activity: ComponentActivity,
+        webClientId: String
+    ): AuthResult {
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(webClientId)
+            .requestEmail()
+            .build()
+        val client = GoogleSignIn.getClient(activity, gso)
+        runCatching { client.signOut().await() }
+
+        val result = launchIntentForResult(activity, client.signInIntent)
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        val account = try {
+            task.getResult(ApiException::class.java)
+        } catch (apiEx: ApiException) {
+            val code = apiEx.statusCode
+            Log.w(TAG, "GoogleSignIn ApiException statusCode=$code", apiEx)
+            if (code == GoogleSignInStatusCodes.SIGN_IN_CANCELLED || code == CommonStatusCodes.CANCELED) {
+                throw UserCancelledGoogleSignInException()
+            }
+            throw IllegalStateException("Google Play Services sign-in failed (code $code).")
+        }
+
+        val pickedEmail = account.email?.trim().orEmpty()
+        if (pickedEmail.isNotBlank() && isValidRealEmail(pickedEmail)) {
+            if (isEmailRegisteredWithPassword(pickedEmail)) {
+                runCatching { client.signOut().await() }
+                throw AlreadyPasswordRegisteredException(
+                    "This email ($pickedEmail) is already registered. Please sign in with your email and password."
+                )
+            }
+        }
+
+        val idToken = account.idToken?.takeIf { it.isNotBlank() }
+            ?: error("Google did not return an ID token for $pickedEmail.")
+        val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
+        return withTimeoutOrNull(15000L) {
+            try {
+                auth.signInWithCredential(firebaseCredential).await()
+            } catch (_: FirebaseAuthUserCollisionException) {
+                throw AlreadyPasswordRegisteredException(
+                    "This email ($pickedEmail) is already registered. Please sign in with your email and password."
+                )
+            }
+        } ?: error("Google sign-in timed out. Please check your internet connection.")
+    }
+
+    private suspend fun launchIntentForResult(
+        activity: ComponentActivity,
+        intent: Intent
+    ): ActivityResult = withContext(Dispatchers.Main) {
+        suspendCancellableCoroutine { cont ->
+            val key = "destiny_google_signin_${System.nanoTime()}"
+            var launcher: ActivityResultLauncher<Intent>? = null
+            launcher = activity.activityResultRegistry.register(
+                key,
+                ActivityResultContracts.StartActivityForResult()
+            ) { result ->
+                launcher?.unregister()
+                if (cont.isActive) cont.resume(result)
+            }
+            cont.invokeOnCancellation { launcher?.unregister() }
+            launcher.launch(intent)
+        }
     }
 
     private suspend fun signInViaCredentialManager(

@@ -7,9 +7,9 @@ val localProps = Properties().apply {
         file.inputStream().use { load(it) }
     }
 }
-val openAiApiKey = localProps.getProperty("OPENAI_API_KEY", "")
-val geminiApiKey = localProps.getProperty("GEMINI_API_KEY", "")
-val backendBaseUrl = localProps.getProperty("BACKEND_BASE_URL", "https://destiny-mani.onrender.com")
+val openAiApiKey: String = localProps.getProperty("OPENAI_API_KEY", "") ?: ""
+val geminiApiKey: String = localProps.getProperty("GEMINI_API_KEY", "") ?: ""
+val backendBaseUrl: String = localProps.getProperty("BACKEND_BASE_URL", "https://destiny-mani.onrender.com") ?: "https://destiny-mani.onrender.com"
 
 plugins {
     alias(libs.plugins.android.application)
@@ -45,15 +45,16 @@ android {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
-    kotlin {
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_1_8
-            freeCompilerArgs.add("-opt-in=androidx.compose.foundation.ExperimentalFoundationApi")
-        }
-    }
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_1_8
+        freeCompilerArgs.add("-opt-in=androidx.compose.foundation.ExperimentalFoundationApi")
     }
 }
 
@@ -81,7 +82,8 @@ dependencies {
     implementation(libs.firebase.functions)
     implementation(libs.firebase.analytics)
 
-    // Google Sign-In via Credential Manager
+    // Google Sign-In via Play Services & Credential Manager (native, no browser OAuth redirect)
+    implementation(libs.play.services.auth)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)

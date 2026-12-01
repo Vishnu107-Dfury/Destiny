@@ -110,7 +110,7 @@ object AuthService {
             ?: normalized.substringBefore("@").ifBlank { "Traveler" }
 
         try {
-            withTimeoutOrNull(35000L) {
+            withTimeoutOrNull(60000L) {
                 DestinyMongoApi.post(
                     "/api/auth/session",
                     JSONObject().apply {

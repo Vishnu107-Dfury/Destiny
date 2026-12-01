@@ -143,7 +143,7 @@ class DestinyRepositoryImpl : TripRepository {
 
     private suspend fun syncFromMongoBackend(expectedUid: String) {
         try {
-            val payload = withTimeoutOrNull(20000L) {
+            val payload = withTimeoutOrNull(60000L) {
                 DestinyMongoApi.get("/api/sync")
             } ?: return
             if (auth.currentUser?.uid != expectedUid) return
@@ -279,7 +279,7 @@ class DestinyRepositoryImpl : TripRepository {
         }
         repoScope.launch {
             runCatching {
-                withTimeoutOrNull(25000L) {
+                withTimeoutOrNull(60000L) {
                     DestinyMongoApi.post("/api/trips", reqBody)
                 }
             }.onFailure { Log.w(TAG, "Failed to save trip to MongoDB: ${it.message}") }
@@ -721,7 +721,7 @@ class DestinyRepositoryImpl : TripRepository {
         // First call Render MongoDB backend when signed in
         if (auth.currentUser != null) {
             try {
-                val res = withTimeoutOrNull(35000L) {
+                val res = withTimeoutOrNull(60000L) {
                     DestinyMongoApi.post(
                         "/api/trips/join",
                         JSONObject().apply {

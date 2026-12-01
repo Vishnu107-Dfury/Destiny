@@ -9,7 +9,7 @@ val localProps = Properties().apply {
 }
 val openAiApiKey = localProps.getProperty("OPENAI_API_KEY", "")
 val geminiApiKey = localProps.getProperty("GEMINI_API_KEY", "")
-val backendBaseUrl = localProps.getProperty("BACKEND_BASE_URL", "https://destiny-web.onrender.com")
+val backendBaseUrl = localProps.getProperty("BACKEND_BASE_URL", "https://destiny-mani.onrender.com")
 
 plugins {
     alias(libs.plugins.android.application)

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: destiny-web
+    name: destiny-mani
     runtime: node
     rootDir: destiny-web
     plan: free

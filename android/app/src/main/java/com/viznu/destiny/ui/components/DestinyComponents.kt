@@ -108,8 +108,8 @@ fun DestinyPrimaryButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
-            .height(50.dp),
+            .defaultMinSize(minHeight = 52.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
         enabled = enabled && !isLoading,
         shape = RoundedCornerShape(DestinyRadii.Small),
         colors = ButtonDefaults.buttonColors(
@@ -160,8 +160,8 @@ fun DestinySecondaryButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
-            .height(48.dp),
+            .defaultMinSize(minHeight = 50.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 13.dp),
         enabled = enabled,
         shape = RoundedCornerShape(DestinyRadii.Small),
         colors = ButtonDefaults.buttonColors(
@@ -506,19 +506,19 @@ fun DestinyBottomNav(
                 onClick = onClick,
                 shape = RoundedCornerShape(999.dp),
                 color = if (isSelected) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
+                    MaterialTheme.colorScheme.primaryContainer
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f)
+                    MaterialTheme.colorScheme.surfaceContainerHighest
                 },
                 border = BorderStroke(
-                    width = if (isSelected) 1.4.dp else 1.dp,
+                    width = if (isSelected) 1.6.dp else 1.dp,
                     color = if (isSelected) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                        MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
                     }
                 ),
-                shadowElevation = if (isSelected) 14.dp else 6.dp,
+                shadowElevation = if (isSelected) 12.dp else 6.dp,
                 tonalElevation = 0.dp,
                 modifier = Modifier
                     .weight(1f)
@@ -791,6 +791,7 @@ fun TierBudgetCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Spacer(modifier = Modifier.width(DestinySpacing.md))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "₹${tier.perPersonCost.toInt()} / person",
@@ -848,26 +849,29 @@ fun ModeOptionCard(
     ) {
         Column(
             modifier = Modifier.padding(DestinySpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(DestinySpacing.sm)
+            verticalArrangement = Arrangement.spacedBy(DestinySpacing.md)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(DestinySpacing.xs)
+                ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+                Spacer(modifier = Modifier.width(DestinySpacing.md))
                 Box(
                     modifier = Modifier
                         .size(48.dp)

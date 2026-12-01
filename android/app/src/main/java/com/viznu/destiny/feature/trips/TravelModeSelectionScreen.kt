@@ -71,9 +71,9 @@ fun TravelModeSelectionScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = DestinySpacing.lg, vertical = DestinySpacing.md),
-            verticalArrangement = Arrangement.spacedBy(DestinySpacing.lg)
+            verticalArrangement = Arrangement.spacedBy(DestinySpacing.xl)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(DestinySpacing.xs)) {
+            Column(verticalArrangement = Arrangement.spacedBy(DestinySpacing.sm)) {
                 Text(
                     text = "How would you like to travel?",
                     style = MaterialTheme.typography.headlineMedium,

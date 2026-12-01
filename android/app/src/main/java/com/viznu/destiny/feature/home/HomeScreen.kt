@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -432,7 +433,7 @@ fun HomeScreen(
                         }
                         Column(
                             modifier = Modifier.padding(horizontal = DestinySpacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(DestinySpacing.xs)
+                            verticalArrangement = Arrangement.spacedBy(DestinySpacing.sm)
                         ) {
                             Text(
                                 text = greetingLine,
@@ -448,109 +449,7 @@ fun HomeScreen(
                         }
                     }
 
-                // Loading indicator for personalization
-                if (pState.isLoading) {
-                    item {
-                        DestinyCard(backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(DestinySpacing.md)
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    strokeWidth = 2.dp
-                                )
-                                Text(
-                                    text = "Personalizing $activeDestLabel...",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 3. Sections in exact required order:
-                //    Famous Attractions -> Shopping & Souvenirs -> Local Food -> Live Weather summary
-                if (bundle != null) {
-                    item {
-                        FamousPlacesSection(
-                            destination = bundle.destination,
-                            items = bundle.places,
-                            bookmarkedTitles = bookmarkedTitles,
-                            onToggleBookmark = { place ->
-                                personalizationViewModel.toggleBookmark(place.name, place.category, place.shortDescription)
-                            },
-                            onSelectItem = { selectedPlaceDetail = it },
-                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                        )
-                    }
-
-                    item {
-                        ShoppingRecommendationSection(
-                            items = bundle.shopping,
-                            bookmarkedTitles = bookmarkedTitles,
-                            onToggleBookmark = { shop ->
-                                personalizationViewModel.toggleBookmark(shop.itemName, "Shopping", shop.markets)
-                            },
-                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                        )
-                    }
-
-                    item {
-                        FoodRecommendationSection(
-                            items = bundle.food,
-                            bookmarkedTitles = bookmarkedTitles,
-                            onToggleBookmark = { food ->
-                                personalizationViewModel.toggleBookmark(food.name, "Food", food.whyFamous)
-                            },
-                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                        )
-                    }
-
-                    item {
-                        WeatherCard(
-                            weather = bundle.weather,
-                            reduceMotion = reduceMotion,
-                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                        )
-                    }
-                }
-
-                // 4. Private Journey Checkpoints progress card (ONLY for private trips)
-                if (activeTrip != null && activeTrip.travelMode == TravelMode.PRIVATE) {
-                    item {
-                        CheckpointProgressCard(
-                            destination = activeTrip.destination,
-                            completedCount = checkpoints.count { it.isCompleted },
-                            totalCount = checkpoints.size,
-                            onClick = onOpenCheckpointsClick,
-                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                        )
-                    }
-                }
-
-                // 5. "Surprise Me" & Smart Travel Tips
-                if (bundle != null) {
-                    item {
-                        SurpriseMeCard(
-                            destination = bundle.destination,
-                            surprise = pState.surprise,
-                            isLoading = pState.isSurpriseLoading,
-                            onSurpriseClick = { onOpenAiChat() },
-                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                        )
-                    }
-                    item {
-                        SmartTravelTipsSection(
-                            tips = bundle.travelTips,
-                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                        )
-                    }
-                }
-
-                // 6. Active Trip Hub, Shared Expenses Summary, Recent Activity
+                // 3. Trip Hub right below the intro quote
                 if (activeTrip == null) {
                     item {
                         DestinyEmptyState(
@@ -574,10 +473,11 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             DestinyCard(onClick = { onTripClick(activeTrip.id) }) {
-                                Column(verticalArrangement = Arrangement.spacedBy(DestinySpacing.sm)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(DestinySpacing.md)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = "${activeTrip.travelMode.displayName} • ${activeTrip.transportTypeName}",
@@ -585,6 +485,7 @@ fun HomeScreen(
                                             color = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.weight(1f)
                                         )
+                                        Spacer(modifier = Modifier.width(DestinySpacing.sm))
                                         Text(
                                             text = "${activeTrip.durationDays} Days",
                                             style = MaterialTheme.typography.labelSmall,
@@ -604,60 +505,34 @@ fun HomeScreen(
                             }
                         }
                     }
+                }
 
-                    if (wallet != null) {
-                        item {
-                            DestinyCard(
-                                onClick = onOpenSharedExpenses,
-                                modifier = Modifier.padding(horizontal = DestinySpacing.lg)
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(DestinySpacing.sm)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "Shared Expenses",
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Text(
-                                            text = "${wallet.currency} ${wallet.remainingBalance.toInt()} left",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = DestinyThemeTokens.extendedColors.settledGreen
-                                        )
-                                    }
-                                    LinearProgressIndicator(
-                                        progress = { (wallet.spendPercentage / 100f).coerceIn(0f, 1f) },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(8.dp)
-                                            .clip(RoundedCornerShape(4.dp)),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = "Spent: ${wallet.currency} ${wallet.totalSpent.toInt()}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Text(
-                                            text = "Kitty: ${wallet.currency} ${wallet.totalContributed.toInt()}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = DestinyThemeTokens.extendedColors.settledGreen
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                // 4. Private Journey Checkpoints progress card (ONLY for private trips)
+                if (activeTrip != null && activeTrip.travelMode == TravelMode.PRIVATE) {
+                    item {
+                        CheckpointProgressCard(
+                            destination = activeTrip.destination,
+                            completedCount = checkpoints.count { it.isCompleted },
+                            totalCount = checkpoints.size,
+                            onClick = onOpenCheckpointsClick,
+                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
+                        )
                     }
+                }
+
+                // 5. Live Weather summary
+                if (bundle != null) {
+                    item {
+                        WeatherCard(
+                            weather = bundle.weather,
+                            reduceMotion = reduceMotion,
+                            modifier = Modifier.padding(horizontal = DestinySpacing.lg)
+                        )
+                    }
+                }
+
+                // 6. Recent Activity (Shared Expenses lives in the top floating pills)
+                if (activeTrip != null) {
 
                     item {
                         Row(

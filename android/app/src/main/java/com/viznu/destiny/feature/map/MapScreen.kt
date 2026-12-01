@@ -165,24 +165,43 @@ fun MapScreen(
     var poiImages by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var focusedPoi by remember { mutableStateOf<PlaceGeocodingService.NearbyMapPoi?>(null) }
 
-    LaunchedEffect(centerLat, centerLon, activeLayer, activeTrip?.destination) {
+    LaunchedEffect(activeTrip?.id, activeTrip?.destination, activeLayer, routePoints) {
         val destName = activeTrip?.destination?.trim().orEmpty()
-        if (activeTrip != null) {
+        if (activeTrip != null && destName.isNotBlank()) {
             isLoadingLayer = true
-            val targetLat = routePoints.lastOrNull()?.first ?: centerLat
-            val targetLon = routePoints.lastOrNull()?.second ?: centerLon
+            val resolvedCoords = routePoints.lastOrNull()
+                ?: PlaceGeocodingService.resolveDestinationCoords(destName)
+                ?: (centerLat to centerLon)
+            val targetLat = resolvedCoords.first
+            val targetLon = resolvedCoords.second
+            val destCity = destName.substringAfter(",", destName).trim()
+                .ifBlank { destName.substringBefore(",").trim() }
+
             val overpassPois = PlaceGeocodingService.fetchNearbyOverpassPois(
                 lat = targetLat,
                 lon = targetLon,
                 layers = setOf(activeLayer.label),
-                radiusMeters = 4500
+                radiusMeters = 8500
             )
-            val combined = if (activeLayer == JourneyNearbyLayer.PLACES && overpassPois.size < 4) {
+            val nominatimPois = if (overpassPois.size < 4) {
+                PlaceGeocodingService.searchNominatimPois(
+                    layer = activeLayer.label,
+                    lat = targetLat,
+                    lon = targetLon,
+                    destinationLabel = destName,
+                    limit = 8
+                )
+            } else {
+                emptyList()
+            }
+            val famousPois = if (activeLayer == JourneyNearbyLayer.PLACES && (overpassPois.size + nominatimPois.size) < 6) {
                 val geoFamous = DestinationImageService.fetchNearbyFamousPlaces(
                     context = context,
                     lat = targetLat,
                     lon = targetLon,
                     destinationLabel = destName,
+                    city = destCity,
+                    radiusMeters = 9500,
                     limit = 6
                 ).map { item ->
                     PlaceGeocodingService.NearbyMapPoi(
@@ -194,12 +213,46 @@ fun MapScreen(
                     ) to item.imageUrl
                 }
                 val imgMap = geoFamous.mapNotNull { (p, url) -> if (!url.isNullOrBlank()) p.name to url else null }.toMap()
-                poiImages = poiImages + imgMap
-                (overpassPois + geoFamous.map { it.first }).distinctBy { it.name.lowercase() }
+                if (imgMap.isNotEmpty()) poiImages = poiImages + imgMap
+                geoFamous.map { it.first }
             } else {
-                overpassPois
+                emptyList()
             }
-            nearbyPois = combined
+
+            var merged = (overpassPois + nominatimPois + famousPois)
+                .distinctBy { it.name.lowercase() }
+
+            if (merged.isEmpty() && activeLayer != JourneyNearbyLayer.EMERGENCY) {
+                val fallbackNames = when (activeLayer) {
+                    JourneyNearbyLayer.FOOD -> listOf(
+                        "Popular Restaurants • $destCity",
+                        "Local Street Food • $destCity",
+                        "Cafes & Bakeries • $destCity"
+                    )
+                    JourneyNearbyLayer.SHOPPING -> listOf(
+                        "Local Market • $destCity",
+                        "Shopping Mall • $destCity",
+                        "Souvenir Bazaar • $destCity"
+                    )
+                    JourneyNearbyLayer.PLACES -> listOf(
+                        "$destCity Heritage & Landmarks",
+                        "$destCity Viewpoints & Parks",
+                        "Explore $destCity"
+                    )
+                    JourneyNearbyLayer.EMERGENCY -> emptyList()
+                }
+                merged = fallbackNames.mapIndexed { idx, title ->
+                    PlaceGeocodingService.NearbyMapPoi(
+                        name = title,
+                        layer = activeLayer.label,
+                        lat = targetLat,
+                        lon = targetLon,
+                        distanceLabel = "${idx + 1}.5 km"
+                    )
+                }
+            }
+
+            nearbyPois = merged
             isLoadingLayer = false
         } else {
             nearbyPois = emptyList()
@@ -289,27 +342,35 @@ fun MapScreen(
                                 )
                             }
                         }
-
-                        IconButton(
-                            onClick = onProfileClick,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = "Profile",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
                     }
                 }
 
-                Text(
-                    text = if (activeTrip != null) "Live Journey Map • ${activeTrip.origin} → ${activeTrip.destination}" else "Journey Map",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Route,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (activeTrip != null) "Live Journey Map • ${activeTrip.origin} → ${activeTrip.destination}" else "Journey Map",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
             }
         }
     ) { innerPadding ->
@@ -414,7 +475,7 @@ fun MapScreen(
 
                         if (!isLoadingLayer && nearbyPois.isEmpty()) {
                             Text(
-                                text = "No ${activeLayer.label.lowercase()} stops found within 4.5 km. Try tapping another category.",
+                                text = "No ${activeLayer.label.lowercase()} stops found nearby right now. Try tapping another category.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -427,16 +488,51 @@ fun MapScreen(
                             ) {
                                 nearbyPois.forEach { poi ->
                                     val isFocused = focusedPoi == poi
-                                    var cardImgUrl by remember(poi.name, activeTrip.destination) {
+                                    var cardImgUrl by remember(poi.name, activeLayer.label, activeTrip.destination) {
                                         mutableStateOf(poiImages[poi.name])
                                     }
-                                    LaunchedEffect(poi.name, activeTrip.destination) {
+                                    LaunchedEffect(poi.name, activeLayer.label, activeTrip.destination) {
                                         if (cardImgUrl.isNullOrBlank() && activeLayer != JourneyNearbyLayer.EMERGENCY) {
-                                            cardImgUrl = DestinationImageService.fetchRealImageUrl(
+                                            val direct = DestinationImageService.fetchRealImageUrl(
                                                 context,
-                                                poi.name,
+                                                poi.name.substringBefore("•").trim(),
                                                 activeTrip.destination
                                             )
+                                            if (!direct.isNullOrBlank()) {
+                                                cardImgUrl = direct
+                                            } else {
+                                                val destCity = activeTrip.destination.substringAfter(",", activeTrip.destination).trim()
+                                                    .ifBlank { activeTrip.destination.substringBefore(",").trim() }
+                                                val fallbacks = when (activeLayer) {
+                                                    JourneyNearbyLayer.FOOD -> listOf(
+                                                        "$destCity cuisine",
+                                                        "Indian restaurant",
+                                                        "Masala dosa",
+                                                        "Hyderabadi biryani",
+                                                        "Indian street food"
+                                                    )
+                                                    JourneyNearbyLayer.SHOPPING -> listOf(
+                                                        "$destCity market",
+                                                        "Shopping mall India",
+                                                        "Bazaar India",
+                                                        "Handicraft market"
+                                                    )
+                                                    else -> listOf(
+                                                        destCity,
+                                                        activeTrip.destination,
+                                                        "Tourist attraction India"
+                                                    )
+                                                }
+                                                val idx = kotlin.math.abs(poi.name.hashCode()) % fallbacks.size
+                                                val ordered = listOf(fallbacks[idx]) + fallbacks.filterIndexed { i, _ -> i != idx }
+                                                for (queryCandidate in ordered) {
+                                                    val hit = DestinationImageService.fetchRealImageUrl(context, queryCandidate, destCity)
+                                                    if (!hit.isNullOrBlank()) {
+                                                        cardImgUrl = hit
+                                                        break
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
 

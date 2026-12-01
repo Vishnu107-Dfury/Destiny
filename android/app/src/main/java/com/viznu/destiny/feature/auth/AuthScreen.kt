@@ -1,6 +1,10 @@
 package com.viznu.destiny.feature.auth
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +39,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -98,25 +107,100 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Block 3: Inputs Form
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Email address") },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Default.Email, contentDescription = null)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                )
-            )
+            // Frosted Ice-Fog Glass Box for Sign-In Form (blurred mist scoped strictly to the box)
+            val iceShape = RoundedCornerShape(28.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(iceShape)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .blur(26.dp)
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color(0x5CE0F4FF),
+                                    Color(0x3D9AD4F5),
+                                    Color(0x336AA8D8),
+                                    Color(0x4FCDEEFF)
+                                ),
+                                start = Offset.Zero,
+                                end = Offset(900f, 1100f)
+                            )
+                        )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color(0x55FFFFFF),
+                                        Color(0x28BCE6FF),
+                                        Color(0x1814283C)
+                                    ),
+                                    center = Offset(220f, 140f),
+                                    radius = 720f
+                                )
+                            )
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.54f),
+                                    Color(0x26D9F3FF),
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.66f)
+                                )
+                            )
+                        )
+                        .border(
+                            border = BorderStroke(
+                                width = 1.25.dp,
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xA6E8F8FF),
+                                        Color(0x459CD5F5),
+                                        Color(0x88FFFFFF)
+                                    )
+                                )
+                            ),
+                            shape = iceShape
+                        )
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 22.dp)
+                ) {
+                    // Block 3: Inputs Form
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = { Text("Email address") },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Default.Email, contentDescription = null)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = Color(0x66C7E9FF),
+                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.36f)
+                        )
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedTextField(
                 value = password,
@@ -140,7 +224,9 @@ fun AuthScreen(
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                    unfocusedBorderColor = Color(0x66C7E9FF),
+                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.36f)
                 )
             )
 
@@ -253,6 +339,8 @@ fun AuthScreen(
                     }
                 }
             )
+                }
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
         }

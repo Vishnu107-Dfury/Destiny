@@ -138,12 +138,13 @@ object DestinationImageService {
         lon: Double,
         destinationLabel: String,
         city: String = "",
-        radiusMeters: Int = 12000,
+        radiusMeters: Int = 9500,
         limit: Int = 7
     ): List<DestinationPlaceItem> = withContext(Dispatchers.IO) {
+        val clampedRadius = radiusMeters.coerceIn(500, 10000)
         val rawResults = runCatching {
             val endpoint = URL(
-                "https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=$lat|$lon&ggsradius=$radiusMeters&ggslimit=16&prop=pageimages|extracts|coordinates&pithumbsize=900&exintro=1&explaintext=1&exsentences=2&format=json"
+                "https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=$lat|$lon&ggsradius=$clampedRadius&ggslimit=16&prop=pageimages|extracts|coordinates&pithumbsize=900&exintro=1&explaintext=1&exsentences=2&format=json"
             )
             val conn = (endpoint.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"

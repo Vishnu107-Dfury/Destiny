@@ -93,61 +93,173 @@ object PlaceGeocodingService {
      * Queries OpenStreetMap Overpass API for real nearby stops & POIs around (lat, lon)
      * for Trains, Buses, Cabs, Food, Places, Shopping, and Emergency layers.
      */
+    /**
+     * Resolves a destination string into coordinates using cache, Nominatim, or local catalog.
+     */
+    suspend fun resolveDestinationCoords(destinationQuery: String): Pair<Double, Double>? = withContext(Dispatchers.IO) {
+        val clean = destinationQuery.trim()
+        if (clean.isBlank()) return@withContext null
+        getCachedPlace(clean)?.let { return@withContext it.lat to it.lon }
+        validatePlace(clean)?.let { return@withContext it.lat to it.lon }
+        val short = clean.substringBefore(",").trim()
+        if (short != clean) {
+            getCachedPlace(short)?.let { return@withContext it.lat to it.lon }
+            validatePlace(short)?.let { return@withContext it.lat to it.lon }
+        }
+        val cat = IndiaDestinationsCatalog.findByNameOrAlias(clean)
+            ?: IndiaDestinationsCatalog.findByNameOrAlias(short)
+        cat?.let { it.latitude to it.longitude }
+    }
+
     suspend fun fetchNearbyOverpassPois(
         lat: Double,
         lon: Double,
         layers: Set<String>,
-        radiusMeters: Int = 3500
+        radiusMeters: Int = 8000
     ): List<NearbyMapPoi> = withContext(Dispatchers.IO) {
         if (layers.isEmpty()) return@withContext emptyList()
         val clauses = buildList {
-            if ("Trains" in layers) add("node[\"railway\"~\"station|halt|subway_entrance\"](around:$radiusMeters,$lat,$lon);")
-            if ("Buses" in layers) add("node[\"highway\"=\"bus_stop\"](around:$radiusMeters,$lat,$lon);")
-            if ("Cabs" in layers) add("node[\"amenity\"=\"taxi\"](around:$radiusMeters,$lat,$lon);")
-            if ("Food" in layers) add("node[\"amenity\"~\"restaurant|cafe|fast_food\"](around:$radiusMeters,$lat,$lon);")
-            if ("Places" in layers) add("node[\"tourism\"~\"attraction|viewpoint|museum|monument\"](around:$radiusMeters,$lat,$lon);")
-            if ("Shopping" in layers) add("node[\"shop\"~\"mall|department_store|supermarket|gift\"](around:$radiusMeters,$lat,$lon);")
-            if ("Emergency" in layers) add("node[\"amenity\"~\"hospital|clinic|police\"](around:$radiusMeters,$lat,$lon);")
+            if ("Trains" in layers) add("nwr[\"railway\"~\"station|halt|subway_entrance\"](around:$radiusMeters,$lat,$lon);")
+            if ("Buses" in layers) add("nwr[\"highway\"=\"bus_stop\"](around:$radiusMeters,$lat,$lon);")
+            if ("Cabs" in layers) add("nwr[\"amenity\"=\"taxi\"](around:$radiusMeters,$lat,$lon);")
+            if ("Food" in layers) add("nwr[\"amenity\"~\"restaurant|cafe|fast_food|food_court|bakery\"](around:$radiusMeters,$lat,$lon);")
+            if ("Places" in layers) {
+                add("nwr[\"tourism\"~\"attraction|viewpoint|museum|monument|gallery|zoo|theme_park\"](around:$radiusMeters,$lat,$lon);")
+                add("nwr[\"leisure\"~\"park|garden\"](around:$radiusMeters,$lat,$lon);")
+                add("nwr[\"historic\"](around:$radiusMeters,$lat,$lon);")
+            }
+            if ("Shopping" in layers) add("nwr[\"shop\"~\"mall|department_store|supermarket|gift|clothes|marketplace\"](around:$radiusMeters,$lat,$lon);")
+            if ("Emergency" in layers) add("nwr[\"amenity\"~\"hospital|clinic|police|pharmacy\"](around:$radiusMeters,$lat,$lon);")
         }
         if (clauses.isEmpty()) return@withContext emptyList()
 
-        val query = "[out:json][timeout:8];(${clauses.joinToString("")});out body 35;"
-        runCatching {
-            val encoded = URLEncoder.encode(query, "UTF-8")
-            val url = URL("https://overpass-api.de/api/interpreter?data=$encoded")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", USER_AGENT)
-                connectTimeout = 5000
-                readTimeout = 6000
-            }
-            if (conn.responseCode !in 200..299) return@runCatching emptyList()
-            val raw = conn.inputStream.bufferedReader().use { it.readText() }
-            val elements = JSONObject(raw).optJSONArray("elements") ?: return@runCatching emptyList()
-            (0 until elements.length()).mapNotNull { i ->
-                val el = elements.getJSONObject(i)
-                val tags = el.optJSONObject("tags") ?: return@mapNotNull null
-                val name = tags.optString("name").trim()
-                if (name.isBlank()) return@mapNotNull null
-                val pLat = el.optDouble("lat")
-                val pLon = el.optDouble("lon")
-                val layer = when {
-                    tags.has("railway") -> "Trains"
-                    tags.optString("highway") == "bus_stop" -> "Buses"
-                    tags.optString("amenity") == "taxi" -> "Cabs"
-                    tags.optString("amenity") in listOf("restaurant", "cafe", "fast_food") -> "Food"
-                    tags.has("tourism") -> "Places"
-                    tags.has("shop") -> "Shopping"
-                    else -> "Emergency"
+        val query = "[out:json][timeout:10];(${clauses.joinToString("")});out center 40;"
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val mirrors = listOf(
+            "https://overpass-api.de/api/interpreter?data=$encoded",
+            "https://overpass.kumi.systems/api/interpreter?data=$encoded",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter?data=$encoded"
+        )
+
+        for (endpoint in mirrors) {
+            val found = runCatching {
+                val url = URL(endpoint)
+                val conn = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("User-Agent", USER_AGENT)
+                    connectTimeout = 5500
+                    readTimeout = 7500
                 }
-                val distKm = calculateDistanceKm(
-                    ValidatedPlace("", "", "", "India", lat, lon),
-                    ValidatedPlace("", "", "", "India", pLat, pLon)
-                ) / 1.25
-                val distText = if (distKm < 1.0) "${(distKm * 1000).roundToInt()} m" else String.format("%.1f km", distKm)
-                NearbyMapPoi(name = name, layer = layer, lat = pLat, lon = pLon, distanceLabel = distText)
-            }.distinctBy { "${it.layer}:${it.name.lowercase()}" }.take(24)
-        }.getOrDefault(emptyList())
+                if (conn.responseCode !in 200..299) return@runCatching emptyList()
+                val raw = conn.inputStream.bufferedReader().use { it.readText() }
+                val elements = JSONObject(raw).optJSONArray("elements") ?: return@runCatching emptyList()
+                (0 until elements.length()).mapNotNull { i ->
+                    val el = elements.getJSONObject(i)
+                    val tags = el.optJSONObject("tags") ?: return@mapNotNull null
+                    val name = tags.optString("name").trim()
+                    if (name.isBlank()) return@mapNotNull null
+                    val centerObj = el.optJSONObject("center")
+                    val pLat = el.optDouble("lat").takeIf { !it.isNaN() } ?: centerObj?.optDouble("lat")?.takeIf { !it.isNaN() } ?: return@mapNotNull null
+                    val pLon = el.optDouble("lon").takeIf { !it.isNaN() } ?: centerObj?.optDouble("lon")?.takeIf { !it.isNaN() } ?: return@mapNotNull null
+                    val layer = when {
+                        tags.has("railway") -> "Trains"
+                        tags.optString("highway") == "bus_stop" -> "Buses"
+                        tags.optString("amenity") == "taxi" -> "Cabs"
+                        tags.optString("amenity") in listOf("restaurant", "cafe", "fast_food", "food_court", "bakery") -> "Food"
+                        tags.has("tourism") || tags.has("historic") || tags.optString("leisure") in listOf("park", "garden") -> "Places"
+                        tags.has("shop") -> "Shopping"
+                        else -> "Emergency"
+                    }
+                    val distKm = calculateDistanceKm(
+                        ValidatedPlace("", "", "", "India", lat, lon),
+                        ValidatedPlace("", "", "", "India", pLat, pLon)
+                    ) / 1.25
+                    val distText = if (distKm < 1.0) "${(distKm * 1000).roundToInt()} m" else String.format("%.1f km", distKm)
+                    NearbyMapPoi(name = name, layer = layer, lat = pLat, lon = pLon, distanceLabel = distText)
+                }.distinctBy { "${it.layer}:${it.name.lowercase()}" }.take(24)
+            }.getOrDefault(emptyList())
+
+            if (found.isNotEmpty()) return@withContext found
+        }
+        emptyList()
+    }
+
+    /**
+     * Nominatim bounded/city category search fallback so Food, Places, Shopping & Emergency
+     * consistently surface real nearby venues even if Overpass is empty or throttled.
+     */
+    suspend fun searchNominatimPois(
+        layer: String,
+        lat: Double,
+        lon: Double,
+        destinationLabel: String,
+        limit: Int = 8
+    ): List<NearbyMapPoi> = withContext(Dispatchers.IO) {
+        val keywords = when (layer) {
+            "Food" -> listOf("restaurant", "cafe", "bakery")
+            "Shopping" -> listOf("shopping mall", "market", "supermarket")
+            "Places" -> listOf("tourist attraction", "park", "temple")
+            "Emergency" -> listOf("hospital", "police")
+            else -> listOf(layer)
+        }
+        val cityHint = destinationLabel.substringAfter(",", destinationLabel).trim()
+            .ifBlank { destinationLabel.substringBefore(",").trim() }
+        val delta = 0.14
+        val left = lon - delta
+        val right = lon + delta
+        val top = lat + delta
+        val bottom = lat - delta
+
+        val collected = mutableListOf<NearbyMapPoi>()
+        for (kw in keywords) {
+            if (collected.size >= limit) break
+            val qBounded = URLEncoder.encode(kw, "UTF-8")
+            val boundedUrl = "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=10&bounded=1&viewbox=$left,$top,$right,$bottom&q=$qBounded"
+            val cityUrl = if (cityHint.isNotBlank()) {
+                val qCity = URLEncoder.encode("$kw in $cityHint", "UTF-8")
+                "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=in&limit=10&q=$qCity"
+            } else {
+                null
+            }
+            for (urlStr in listOfNotNull(boundedUrl, cityUrl)) {
+                if (collected.size >= limit) break
+                runCatching {
+                    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        setRequestProperty("User-Agent", USER_AGENT)
+                        connectTimeout = 5000
+                        readTimeout = 5500
+                    }
+                    if (conn.responseCode !in 200..299) return@runCatching
+                    val raw = conn.inputStream.bufferedReader().use { it.readText() }
+                    val arr = JSONArray(raw)
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val pLat = obj.optString("lat").toDoubleOrNull() ?: continue
+                        val pLon = obj.optString("lon").toDoubleOrNull() ?: continue
+                        val displayName = obj.optString("display_name")
+                        val venueName = obj.optString("name").trim()
+                            .ifBlank { displayName.substringBefore(",").trim() }
+                        if (venueName.isBlank()) continue
+                        val distKm = calculateDistanceKm(
+                            ValidatedPlace("", "", "", "India", lat, lon),
+                            ValidatedPlace("", "", "", "India", pLat, pLon)
+                        ) / 1.25
+                        val distText = if (distKm < 1.0) "${(distKm * 1000).roundToInt()} m" else String.format("%.1f km", distKm)
+                        collected.add(
+                            NearbyMapPoi(
+                                name = venueName,
+                                layer = layer,
+                                lat = pLat,
+                                lon = pLon,
+                                distanceLabel = distText
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        collected.distinctBy { it.name.lowercase() }.take(limit)
     }
 
     suspend fun searchPlaces(query: String): List<ValidatedPlace> = withContext(Dispatchers.IO) {

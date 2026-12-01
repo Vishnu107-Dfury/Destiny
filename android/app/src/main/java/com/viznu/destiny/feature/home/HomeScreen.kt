@@ -120,6 +120,7 @@ fun HomeScreen(
     onStartJourneyClick: () -> Unit,
     onTripClick: (String) -> Unit,
     onSeeAllActivityClick: () -> Unit,
+    onOpenSharedExpenses: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onOpenExploreIndia: () -> Unit = {},
     onOpenTravelHistory: () -> Unit = {},
@@ -400,6 +401,7 @@ fun HomeScreen(
                             // Floating horizontally scrollable pills overlaid ABOVE the hero carousel
                             DestinyQuickActionPills(
                                 onPlanTripClick = { onCreateTripClick("") },
+                                onSharedExpensesClick = onOpenSharedExpenses,
                                 onExploreClick = onOpenExploreIndia,
                                 onTodoClick = onOpenTodoList,
                                 onTravelAssistanceClick = onOpenAiChat,
@@ -605,7 +607,10 @@ fun HomeScreen(
 
                     if (wallet != null) {
                         item {
-                            DestinyCard(modifier = Modifier.padding(horizontal = DestinySpacing.lg)) {
+                            DestinyCard(
+                                onClick = onOpenSharedExpenses,
+                                modifier = Modifier.padding(horizontal = DestinySpacing.lg)
+                            ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(DestinySpacing.sm)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),

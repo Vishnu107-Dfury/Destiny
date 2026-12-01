@@ -408,6 +408,7 @@ fun AnimatedHamburgerButton(
 @Composable
 fun DestinyQuickActionPills(
     onPlanTripClick: () -> Unit,
+    onSharedExpensesClick: () -> Unit = {},
     onExploreClick: () -> Unit,
     onTodoClick: () -> Unit,
     onTravelAssistanceClick: () -> Unit,
@@ -418,6 +419,7 @@ fun DestinyQuickActionPills(
     val ext = DestinyThemeTokens.extendedColors
     val pills = listOf(
         Triple("Plan Trip", Icons.Default.CardTravel to MaterialTheme.colorScheme.primary, onPlanTripClick),
+        Triple("Shared Expenses", Icons.Rounded.AccountBalanceWallet to ext.settledGreen, onSharedExpensesClick),
         Triple("Explore", Icons.Default.Explore to ext.oceanAccent, onExploreClick),
         Triple("To-Do List", Icons.Default.Checklist to ext.ratingAmber, onTodoClick),
         Triple("Travel Assistance", Icons.Default.AutoAwesome to MaterialTheme.colorScheme.tertiary, onTravelAssistanceClick),

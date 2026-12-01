@@ -537,6 +537,7 @@ fun DestinyNavHost(
                 onStartJourneyClick = { navController.navigate(Screen.Map.createRoute("journey")) },
                 onTripClick = { navController.navigate(Screen.TripHub.route) },
                 onSeeAllActivityClick = { navController.navigate(Screen.ExpenseTimeline.route) },
+                onOpenSharedExpenses = { navController.navigate(Screen.Wallet.route) },
                 onProfileClick = { navController.navigate(Screen.Auth.route) },
                 onLogoutClick = {
                     personalizationViewModel.clearPersonalization()
@@ -620,20 +621,20 @@ fun DestinyNavHost(
         }
 
         composable(Screen.Wallet.route) {
-            if (wallet != null) {
-                WalletScreen(
-                    wallet = wallet!!,
-                    members = members,
-                    expenses = expenses,
-                    onBackClick = { navController.popBackStack() },
-                    onAddContribution = { memberId: String, amount: Double ->
-                        scope.launch {
-                            repository.addContribution(activeTripId, memberId, amount)
-                        }
-                    },
-                    onViewSettlementsClick = { navController.navigate(Screen.Settlements.route) }
-                )
-            }
+            WalletScreen(
+                wallet = wallet,
+                members = members,
+                participants = participants,
+                expenses = expenses,
+                onBackClick = { navController.popBackStack() },
+                onAddContribution = { memberId: String, amount: Double ->
+                    scope.launch {
+                        repository.addContribution(activeTripId, memberId, amount)
+                    }
+                },
+                onViewSettlementsClick = { navController.navigate(Screen.Settlements.route) },
+                onPlanTripClick = { navController.navigate(Screen.TravelModeSelection.route) }
+            )
         }
 
         composable(Screen.AddExpense.route) {

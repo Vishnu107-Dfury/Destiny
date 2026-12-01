@@ -313,39 +313,25 @@ fun HomeScreen(
                     .fillMaxSize()
                     .padding(top = innerPadding.calculateTopPadding())
             ) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    // Floating horizontally scrollable pills pinned right below top bar (always visible)
-                    DestinyQuickActionPills(
-                        onPlanTripClick = { onCreateTripClick("") },
-                        onSharedExpensesClick = onOpenSharedExpenses,
-                        onExploreClick = onOpenExploreIndia,
-                        onTodoClick = onOpenTodoList,
-                        onTravelAssistanceClick = onOpenAiChat,
-                        weatherLabel = liveWeather?.let { "${it.currentTemp}°C • ${it.condition}" } ?: "Weather",
-                        onWeatherClick = { showWeatherDialog = true },
-                        modifier = Modifier.padding(top = DestinySpacing.xs, bottom = DestinySpacing.xs)
-                    )
-
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentPadding = PaddingValues(
-                            top = DestinySpacing.sm,
-                            bottom = 116.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(DestinySpacing.xl)
-                    ) {
-                        // 1. HERO CAROUSEL OR CLEAN "PLAN YOUR JOURNEY" CARD
-                        item {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = DestinySpacing.xs,
+                        bottom = 116.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(DestinySpacing.xl)
+                ) {
+                    // 1. BIG HERO CAROUSEL WITH FLOATING PILLS OVERLAID ON THE IMAGE
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth()) {
                             val hasSelectedDest = activeTrip != null || pState.activeTripState.isActive
                             if (bundle != null && bundle.carousel.isNotEmpty()) {
                                 DestinationCarousel(
                                     destination = bundle.destination,
                                     items = bundle.carousel,
                                     onSelectItem = { selectedPlaceDetail = it },
-                                    topOverlayClearance = 8.dp
+                                    topOverlayClearance = 72.dp
                                 )
                             } else if (hasSelectedDest) {
                                 // Strict destination-only loading hero (never shows other places)
@@ -353,7 +339,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = DestinySpacing.lg)
-                                        .height(260.dp)
+                                        .height(340.dp)
                                         .clip(RoundedCornerShape(24.dp))
                                         .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                     contentAlignment = Alignment.Center
@@ -361,7 +347,7 @@ fun HomeScreen(
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(DestinySpacing.md),
-                                        modifier = Modifier.padding(24.dp)
+                                        modifier = Modifier.padding(top = 64.dp, start = 24.dp, end = 24.dp)
                                     ) {
                                         if (pState.isLoading) {
                                             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -404,7 +390,7 @@ fun HomeScreen(
                                                     )
                                                 )
                                             )
-                                            .padding(20.dp),
+                                            .padding(top = 74.dp, start = 20.dp, end = 20.dp, bottom = 20.dp),
                                         verticalArrangement = Arrangement.spacedBy(DestinySpacing.md)
                                     ) {
                                         Row(
@@ -443,7 +429,22 @@ fun HomeScreen(
                                     }
                                 }
                             }
+
+                            // Floating pills overlaid inside the top edge of the carousel above the image
+                            DestinyQuickActionPills(
+                                onPlanTripClick = { onCreateTripClick("") },
+                                onSharedExpensesClick = onOpenSharedExpenses,
+                                onExploreClick = onOpenExploreIndia,
+                                onTodoClick = onOpenTodoList,
+                                onTravelAssistanceClick = onOpenAiChat,
+                                weatherLabel = liveWeather?.let { "${it.currentTemp}°C • ${it.condition}" } ?: "Weather",
+                                onWeatherClick = { showWeatherDialog = true },
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 8.dp)
+                            )
                         }
+                    }
 
                     // 2. Indian Language Greeting & Unique Travel Quote
                     item {
@@ -644,7 +645,6 @@ fun HomeScreen(
                             }
                         }
                     }
-                }
                 }
             }
 

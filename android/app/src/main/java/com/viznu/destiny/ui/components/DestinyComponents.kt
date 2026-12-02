@@ -27,10 +27,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -642,7 +642,8 @@ fun DestinyBottomNav(
         ) {
             Row(
                 modifier = Modifier
-                    .requiredWidth(expandedWidth)
+                    .wrapContentWidth(align = Alignment.Start, unbounded = true)
+                    .width(expandedWidth)
                     .height(wheelDiameter)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -651,11 +652,7 @@ fun DestinyBottomNav(
                 Surface(
                     onClick = { isExpanded = !isExpanded },
                     shape = CircleShape,
-                    color = if (isExpanded) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer
-                    },
+                    color = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier
                         .size(48.dp)
                         .semantics {
@@ -672,7 +669,7 @@ fun DestinyBottomNav(
                     ) {
                         DestinyNavWheelGraphic(
                             rotationDegrees = wheelRotation,
-                            rimColor = MaterialTheme.colorScheme.primary,
+                            rimColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             hubAccentColor = Color(0xFFFE1256)
                         )
                     }

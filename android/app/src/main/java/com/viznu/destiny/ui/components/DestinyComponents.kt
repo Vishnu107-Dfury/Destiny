@@ -459,28 +459,36 @@ fun DestinyQuickActionPills(
     onTodoClick: () -> Unit,
     onTravelAssistanceClick: () -> Unit,
     weatherLabel: String = "Weather",
+    weatherTemp: Int? = null,
+    weatherCondition: String = "",
+    rainProbability: Int = 0,
+    windSpeedKm: Int = 0,
     onWeatherClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ext = DestinyThemeTokens.extendedColors
-    val pills = listOf(
-        Triple("Plan Trip", Icons.Default.CardTravel to MaterialTheme.colorScheme.primary, onPlanTripClick),
-        Triple("Shared Expenses", Icons.Rounded.AccountBalanceWallet to ext.settledGreen, onSharedExpensesClick),
-        Triple("Discovery", Icons.Default.AutoAwesome to MaterialTheme.colorScheme.primary, onDiscoveryClick),
-        Triple(weatherLabel, Icons.Default.WbSunny to ext.ratingAmber, onWeatherClick),
-        Triple("Explore", Icons.Default.Explore to ext.oceanAccent, onExploreClick),
-        Triple("To-Do List", Icons.Default.Checklist to ext.ratingAmber, onTodoClick)
-    )
+    val condLower = weatherCondition.lowercase()
+    val hasRain = condLower.contains("rain") || condLower.contains("shower") || condLower.contains("thunder") || rainProbability >= 30
+    val hasCloud = hasRain || condLower.contains("cloud") || condLower.contains("mist") || condLower.contains("fog") || condLower.contains("overcast")
+    val pillTempText = weatherTemp?.let { "${it}°" } ?: weatherLabel
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = DestinySpacing.lg, vertical = DestinySpacing.xs),
         horizontalArrangement = Arrangement.spacedBy(DestinySpacing.sm)
     ) {
-        items(pills, key = { it.first }) { (label, iconPair, onClick) ->
-            val (icon, tint) = iconPair
+        item(key = "pill_plan") {
+            ActionPillChip("Plan Trip", Icons.Default.CardTravel, MaterialTheme.colorScheme.primary, onPlanTripClick)
+        }
+        item(key = "pill_expenses") {
+            ActionPillChip("Shared Expenses", Icons.Rounded.AccountBalanceWallet, ext.settledGreen, onSharedExpensesClick)
+        }
+        item(key = "pill_discovery") {
+            ActionPillChip("Discovery", Icons.Default.AutoAwesome, MaterialTheme.colorScheme.primary, onDiscoveryClick)
+        }
+        item(key = "pill_weather") {
             Surface(
-                onClick = onClick,
+                onClick = onWeatherClick,
                 shape = RoundedCornerShape(999.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 shadowElevation = 4.dp,
@@ -488,23 +496,97 @@ fun DestinyQuickActionPills(
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = DestinySpacing.lg, vertical = DestinySpacing.md),
+                    modifier = Modifier.padding(horizontal = DestinySpacing.md, vertical = DestinySpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DestinySpacing.sm)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        tint = tint,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    // Mini painted atmospheric Weather scene (Sun/Moon + Cloud + Rain/Wind)
+                    Canvas(modifier = Modifier.size(22.dp)) {
+                        val w = size.width
+                        val h = size.height
+                        if (!hasRain) {
+                            drawCircle(
+                                color = Color(0xFFFACC15),
+                                radius = w * 0.24f,
+                                center = androidx.compose.ui.geometry.Offset(w * 0.65f, h * 0.34f)
+                            )
+                        }
+                        if (hasCloud) {
+                            drawCircle(Color(0xFFE2E8F0), radius = w * 0.22f, center = androidx.compose.ui.geometry.Offset(w * 0.36f, h * 0.48f))
+                            drawCircle(Color(0xFFF8FAFC), radius = w * 0.25f, center = androidx.compose.ui.geometry.Offset(w * 0.56f, h * 0.44f))
+                            drawRoundRect(
+                                color = Color(0xFFF1F5F9),
+                                topLeft = androidx.compose.ui.geometry.Offset(w * 0.20f, h * 0.46f),
+                                size = androidx.compose.ui.geometry.Size(w * 0.58f, h * 0.24f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.12f)
+                            )
+                        }
+                        if (hasRain) {
+                            drawLine(Color(0xFF38BDF8), androidx.compose.ui.geometry.Offset(w * 0.34f, h * 0.74f), androidx.compose.ui.geometry.Offset(w * 0.29f, h * 0.90f), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            drawLine(Color(0xFF38BDF8), androidx.compose.ui.geometry.Offset(w * 0.52f, h * 0.74f), androidx.compose.ui.geometry.Offset(w * 0.47f, h * 0.90f), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            drawLine(Color(0xFF38BDF8), androidx.compose.ui.geometry.Offset(w * 0.70f, h * 0.74f), androidx.compose.ui.geometry.Offset(w * 0.65f, h * 0.90f), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        }
+                    }
                     Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge,
+                        text = pillTempText,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    if (weatherTemp != null) {
+                        Text(
+                            text = "• ${rainProbability}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFF38BDF8)
+                        )
+                        Text(
+                            text = "• ${windSpeedKm}km/h",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFF67E8F9)
+                        )
+                    }
                 }
             }
+        }
+        item(key = "pill_explore") {
+            ActionPillChip("Explore", Icons.Default.Explore, ext.oceanAccent, onExploreClick)
+        }
+        item(key = "pill_todo") {
+            ActionPillChip("To-Do List", Icons.Default.Checklist, ext.ratingAmber, onTodoClick)
+        }
+    }
+}
+
+@Composable
+private fun ActionPillChip(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 4.dp,
+        tonalElevation = 2.dp,
+        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = DestinySpacing.lg, vertical = DestinySpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DestinySpacing.sm)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = tint,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }

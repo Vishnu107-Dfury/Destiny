@@ -883,7 +883,7 @@ class DestinationPersonalizationRepository(private val context: Context) {
             }
 
             val forecastUrl = URL(
-                "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4"
+                "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4"
             )
             val fRaw = forecastUrl.openStream().bufferedReader().use { it.readText() }
             val fJson = JSONObject(fRaw)
@@ -903,9 +903,68 @@ class DestinationPersonalizationRepository(private val context: Context) {
             val dates = daily.optJSONArray("time")
             val maxArr = daily.optJSONArray("temperature_2m_max")
             val minArr = daily.optJSONArray("temperature_2m_min")
+            val dailyCodeArr = daily.optJSONArray("weather_code")
+            val dailyRainArr = daily.optJSONArray("precipitation_probability_max")
+
+            val todayMin = minArr?.optDouble(0)?.toInt()
+            val todayMax = maxArr?.optDouble(0)?.toInt()
+
             val forecastSummary = if (dates != null && maxArr != null && minArr != null) {
-                (0 until minOf(dates.length(), 3)).map { i ->
+                (0 until minOf(dates.length(), 4)).map { i ->
                     "${dates.getString(i)}: ${minArr.getDouble(i).toInt()}°–${maxArr.getDouble(i).toInt()}°C"
+                }
+            } else emptyList()
+
+            val dateFormatter = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH)
+            val dayNameFormatter = java.time.format.DateTimeFormatter.ofPattern("EEE", java.util.Locale.ENGLISH)
+            val dailySlots = if (dates != null && maxArr != null && minArr != null) {
+                (0 until minOf(dates.length(), 4)).map { i ->
+                    val isoDate = dates.optString(i)
+                    val parsedDate = runCatching { java.time.LocalDate.parse(isoDate) }.getOrNull()
+                    val dayLabel = when (i) {
+                        0 -> "Today"
+                        1 -> "Tomorrow"
+                        else -> parsedDate?.format(dayNameFormatter) ?: "Day ${i + 1}"
+                    }
+                    val dLabel = parsedDate?.format(dateFormatter) ?: isoDate
+                    val dCode = dailyCodeArr?.optInt(i, code) ?: code
+                    val (dCond, _) = decodeWeatherCode(dCode)
+                    val dRain = dailyRainArr?.optInt(i, 0) ?: 0
+                    com.viznu.destiny.domain.model.DailyWeatherForecastSlot(
+                        dayLabel = dayLabel,
+                        dateLabel = dLabel,
+                        condition = dCond,
+                        minTemp = minArr.optDouble(i, temp.toDouble()).toInt(),
+                        maxTemp = maxArr.optDouble(i, temp.toDouble()).toInt(),
+                        rainProbability = dRain,
+                        weatherCode = dCode
+                    )
+                }
+            } else emptyList()
+
+            val hourlyObj = fJson.optJSONObject("hourly")
+            val hourlyTimes = hourlyObj?.optJSONArray("time")
+            val hourlyTemps = hourlyObj?.optJSONArray("temperature_2m")
+            val hourlyCodes = hourlyObj?.optJSONArray("weather_code")
+            val currentHourPrefix = curr.optString("time", "").take(13) // YYYY-MM-DDTHH
+            val startHourIdx = if (hourlyTimes != null && currentHourPrefix.isNotBlank()) {
+                val found = (0 until hourlyTimes.length()).indexOfFirst { idx ->
+                    hourlyTimes.optString(idx).startsWith(currentHourPrefix)
+                }
+                if (found >= 0) found else 0
+            } else 0
+            val hourlySlots = if (hourlyTimes != null && hourlyTemps != null) {
+                (startHourIdx until minOf(hourlyTimes.length(), startHourIdx + 6)).mapIndexed { offset, idx ->
+                    val rawTime = hourlyTimes.optString(idx)
+                    val hhmm = if (rawTime.length >= 16) rawTime.substring(11, 16) else "${(idx % 24).toString().padStart(2, '0')}:00"
+                    val hCode = hourlyCodes?.optInt(idx, code) ?: code
+                    val (hCond, _) = decodeWeatherCode(hCode)
+                    com.viznu.destiny.domain.model.HourlyWeatherSlot(
+                        timeLabel = if (offset == 0) "Now" else hhmm,
+                        temp = hourlyTemps.optDouble(idx, temp.toDouble()).toInt(),
+                        condition = hCond,
+                        weatherCode = hCode
+                    )
                 }
             } else emptyList()
 
@@ -920,7 +979,12 @@ class DestinationPersonalizationRepository(private val context: Context) {
                 source = "Open-Meteo Live API",
                 latitude = lat,
                 longitude = lon,
-                forecastSummary = forecastSummary
+                forecastSummary = forecastSummary,
+                minTemp = todayMin,
+                maxTemp = todayMax,
+                weatherCode = code,
+                hourlySlots = hourlySlots,
+                dailySlots = dailySlots
             )
         }.getOrNull()
     }

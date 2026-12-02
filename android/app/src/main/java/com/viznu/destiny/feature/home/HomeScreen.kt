@@ -16,8 +16,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.WbSunny
 import com.viznu.destiny.ui.components.StaticFlamingoBackground
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
@@ -194,6 +200,12 @@ fun HomeScreen(
                 startDate = activeTrip?.startDate?.toString().orEmpty(),
                 endDate = activeTrip?.endDate?.toString().orEmpty()
             )
+        }
+    }
+
+    LaunchedEffect(activeDestLabel, liveWeather == null, liveWeather?.hourlySlots?.isEmpty()) {
+        if (liveWeather == null || liveWeather.hourlySlots.isEmpty()) {
+            personalizationViewModel.refreshWeather(activeDestLabel)
         }
     }
 
@@ -472,7 +484,11 @@ fun HomeScreen(
                                 onDiscoveryClick = onOpenDiscovery,
                                 onTodoClick = onOpenTodoList,
                                 onTravelAssistanceClick = onOpenAiChat,
-                                weatherLabel = liveWeather?.let { "${it.currentTemp}°C • ${it.condition}" } ?: "Weather",
+                                weatherLabel = liveWeather?.let { "${it.currentTemp}°C" } ?: "Weather",
+                                weatherTemp = liveWeather?.currentTemp,
+                                weatherCondition = liveWeather?.condition.orEmpty(),
+                                rainProbability = liveWeather?.rainProbability ?: 0,
+                                windSpeedKm = liveWeather?.windSpeedKm ?: 0,
                                 onWeatherClick = { showWeatherDialog = true },
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
@@ -697,103 +713,269 @@ fun HomeScreen(
 
     if (showWeatherDialog) {
         LaunchedEffect(showWeatherDialog, activeDestLabel) {
-            personalizationViewModel.refreshWeather(activeDestLabel)
+            if (liveWeather == null || liveWeather.hourlySlots.isEmpty()) {
+                personalizationViewModel.refreshWeather(activeDestLabel)
+            }
         }
         val weatherTransition = rememberInfiniteTransition(label = "WeatherAnim")
-        val sunRotate by weatherTransition.animateFloat(
+        val dropOffset by weatherTransition.animateFloat(
             initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
-            label = "SunSpin"
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
+            label = "RainDrop"
         )
         val cloudDrift by weatherTransition.animateFloat(
-            initialValue = -6f,
-            targetValue = 6f,
-            animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Reverse),
+            initialValue = -8f,
+            targetValue = 8f,
+            animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Reverse),
             label = "CloudDrift"
         )
 
-        Dialog(onDismissRequest = { showWeatherDialog = false }) {
+        Dialog(
+            onDismissRequest = { showWeatherDialog = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
             Surface(
-                shape = RoundedCornerShape(DestinyRadii.Panel),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+                shape = RoundedCornerShape(26.dp),
+                color = Color(0xFF0E1730),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 24.dp)
             ) {
-                Column(modifier = Modifier.padding(DestinySpacing.lg), verticalArrangement = Arrangement.spacedBy(DestinySpacing.md)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(Color(0xFF0A132C), Color(0xFF15254D), Color(0xFF111C38))
+                            )
+                        )
+                ) {
+                    // Atmospheric sky stars, moon/sun & clouds backdrop
+                    Canvas(modifier = Modifier.fillMaxWidth().height(230.dp)) {
+                        val w = size.width
+                        val h = size.height
+                        val condLower = (liveWeather?.condition ?: "Clear").lowercase()
+                        val isRainy = condLower.contains("rain") || condLower.contains("shower") || (liveWeather?.rainProbability ?: 0) >= 40
+                        // Subtle stars
+                        listOf(0.14f to 0.18f, 0.34f to 0.12f, 0.72f to 0.16f, 0.86f to 0.25f, 0.61f to 0.10f).forEach { (rx, ry) ->
+                            drawCircle(Color.White.copy(alpha = 0.45f), radius = 1.6.dp.toPx(), center = Offset(w * rx, h * ry))
+                        }
+                        // Glowing orb (Moon / Sun glow)
+                        val orbColor = if (condLower.contains("clear")) Color(0xFFFACC15) else Color(0xFFE2E8F0)
+                        drawCircle(
+                            color = orbColor.copy(alpha = 0.18f),
+                            radius = 36.dp.toPx(),
+                            center = Offset(w * 0.22f, h * 0.36f)
+                        )
+                        drawCircle(
+                            color = orbColor,
+                            radius = 18.dp.toPx(),
+                            center = Offset(w * 0.22f, h * 0.36f)
+                        )
+                        // Volumetric cloud bank
+                        drawCircle(Color(0xFF94A3B8).copy(alpha = 0.30f), radius = 48.dp.toPx(), center = Offset(w * 0.56f + cloudDrift, h * 0.42f))
+                        drawCircle(Color(0xFFCBD5E1).copy(alpha = 0.28f), radius = 40.dp.toPx(), center = Offset(w * 0.72f + cloudDrift, h * 0.46f))
+                        drawCircle(Color(0xFF94A3B8).copy(alpha = 0.24f), radius = 36.dp.toPx(), center = Offset(w * 0.38f - cloudDrift * 0.5f, h * 0.48f))
+                        if (isRainy) {
+                            for (i in 0..8) {
+                                val rx = w * (0.25f + i * 0.065f)
+                                val ry = h * (0.52f + ((dropOffset + i * 0.17f) % 1f) * 0.36f)
+                                drawLine(
+                                    color = Color(0xFF38BDF8).copy(alpha = 0.75f),
+                                    start = Offset(rx, ry),
+                                    end = Offset(rx - 4f, ry + 14f),
+                                    strokeWidth = 2.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            // Animated Weather Scene
-                            val condLower = (liveWeather?.condition ?: "Clear").lowercase()
-                            val sunColor = DestinyThemeTokens.extendedColors.ratingAmber
-                            val rainColor = DestinyThemeTokens.extendedColors.oceanAccent
-                            Canvas(modifier = Modifier.size(50.dp)) {
-                                val c = Offset(size.width / 2f, size.height / 2f)
-                                if (condLower.contains("rain") || condLower.contains("shower")) {
-                                    drawCircle(color = rainColor.copy(alpha = 0.25f), radius = 16.dp.toPx(), center = c + Offset(cloudDrift, -4f))
-                                    for (i in -1..1) {
-                                        val dx = i * 9.dp.toPx()
-                                        val dy = ((sunRotate / 360f) * 14f)
-                                        drawLine(
-                                            color = rainColor,
-                                            start = Offset(c.x + dx, c.y + 4f + dy),
-                                            end = Offset(c.x + dx - 3f, c.y + 12f + dy),
-                                            strokeWidth = 2.5.dp.toPx(),
-                                            cap = StrokeCap.Round
-                                        )
+                        // Top bar: Location name + Refresh + Close
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = liveWeather?.location ?: activeDestLabel,
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Row {
+                                IconButton(
+                                    onClick = { personalizationViewModel.refreshWeather(activeDestLabel) },
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Icon(Icons.Default.Refresh, contentDescription = "Refresh live weather", tint = Color.White)
+                                }
+                                IconButton(onClick = { showWeatherDialog = false }, modifier = Modifier.size(44.dp)) {
+                                    Icon(Icons.Default.Close, contentDescription = "Close weather popup", tint = Color(0xFFCBD5E1))
+                                }
+                            }
+                        }
+
+                        // Hero Temperature ("26°") + Min/Max + Condition
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = liveWeather?.let { "${it.currentTemp}°" } ?: "--°",
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontSize = 68.sp,
+                                    fontWeight = FontWeight.Light
+                                ),
+                                color = Color.White
+                            )
+                            val minT = liveWeather?.minTemp ?: liveWeather?.currentTemp?.minus(2)
+                            val maxT = liveWeather?.maxTemp ?: liveWeather?.currentTemp?.plus(3)
+                            val summaryText = if (liveWeather != null) {
+                                "${liveWeather.condition}  ${minT}° / ${maxT}°  •  Wind: ${liveWeather.windSpeedKm} km/h"
+                            } else {
+                                "Fetching live Open-Meteo forecast..."
+                            }
+                            Text(
+                                text = summaryText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color(0xFFE2E8F0)
+                            )
+                        }
+
+                        if (liveWeather != null) {
+                            // Comfort / Wind / Rain / Humidity Card
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = Color(0xFF172546).copy(alpha = 0.85f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceEvenly
+                                    ) {
+                                        WeatherStatBadge(Icons.Default.WaterDrop, Color(0xFF38BDF8), "${liveWeather.rainProbability}%", "Rain")
+                                        WeatherStatBadge(Icons.Default.Air, Color(0xFF67E8F9), "${liveWeather.windSpeedKm} km/h", "Wind")
+                                        WeatherStatBadge(Icons.Default.WbSunny, Color(0xFFFACC15), "${liveWeather.humidityPct}%", "Humidity")
                                     }
-                                } else {
-                                    drawCircle(color = sunColor.copy(alpha = 0.25f), radius = 18.dp.toPx(), center = c)
-                                    drawCircle(color = sunColor, radius = 9.dp.toPx(), center = c)
-                                    rotate(degrees = sunRotate, pivot = c) {
-                                        for (k in 0 until 8) {
-                                            rotate(degrees = k * 45f, pivot = c) {
-                                                drawLine(
-                                                    color = sunColor,
-                                                    start = Offset(c.x, c.y - 13.dp.toPx()),
-                                                    end = Offset(c.x, c.y - 18.dp.toPx()),
-                                                    strokeWidth = 2.2.dp.toPx(),
-                                                    cap = StrokeCap.Round
+                                    Text(
+                                        text = liveWeather.travelSuggestion,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFFCBD5E1)
+                                    )
+                                }
+                            }
+
+                            // Hourly Forecast Strip ("Now | 00:00 | 01:00 ...")
+                            if (liveWeather.hourlySlots.isNotEmpty()) {
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = Color(0xFF172546).copy(alpha = 0.85f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(18.dp)
+                                    ) {
+                                        liveWeather.hourlySlots.forEach { slot ->
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = slot.timeLabel,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color(0xFFCBD5E1)
+                                                )
+                                                WeatherMiniGlyph(condition = slot.condition, sizeDp = 24.dp)
+                                                Text(
+                                                    text = "${slot.temp}°",
+                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = Color.White
                                                 )
                                             }
                                         }
                                     }
                                 }
                             }
-                            Column {
-                                Text(liveWeather?.location ?: activeDestLabel, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                                Text(
-                                    liveWeather?.let { "${it.currentTemp}°C • ${it.condition}" } ?: "Fetching live Open-Meteo weather...",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+
+                            // 4-Day Multi-Day Forecast Card
+                            if (liveWeather.dailySlots.isNotEmpty()) {
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = Color(0xFF172546).copy(alpha = 0.85f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Text(
+                                            text = "Multi-day forecast",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = Color(0xFF94A3B8)
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            liveWeather.dailySlots.forEach { day ->
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    Text(
+                                                        text = day.dayLabel,
+                                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                        color = Color.White,
+                                                        maxLines = 1
+                                                    )
+                                                    Text(
+                                                        text = day.dateLabel,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = Color(0xFF94A3B8)
+                                                    )
+                                                    Text(
+                                                        text = day.condition.split(" ").firstOrNull() ?: day.condition,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = Color(0xFFE2E8F0),
+                                                        maxLines = 1
+                                                    )
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    WeatherMiniGlyph(condition = day.condition, sizeDp = 26.dp)
+                                                    Text(
+                                                        text = if (day.rainProbability > 0) "${day.rainProbability}%" else " ",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = Color(0xFF38BDF8)
+                                                    )
+                                                    Text(
+                                                        text = "${day.maxTemp}° / ${day.minTemp}°",
+                                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                        color = Color.White
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
-                        Row {
-                            IconButton(
-                                onClick = { personalizationViewModel.refreshWeather(activeDestLabel) },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(Icons.Default.Refresh, contentDescription = "Refresh live weather", tint = MaterialTheme.colorScheme.primary)
-                            }
-                            IconButton(onClick = { showWeatherDialog = false }, modifier = Modifier.size(48.dp)) {
-                                Icon(Icons.Default.Close, contentDescription = "Close weather popup", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                    if (liveWeather != null) {
-                        Text(
-                            "Humidity: ${liveWeather.humidityPct}% • Wind: ${liveWeather.windSpeedKm} km/h • Rain: ${liveWeather.rainProbability}%",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            liveWeather.travelSuggestion,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = DestinyThemeTokens.extendedColors.settledGreen
-                        )
                     }
                 }
             }
@@ -1061,6 +1243,67 @@ private fun ActivityRowItem(
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(amount, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun WeatherStatBadge(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    value: String,
+    label: String
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = Color.White
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color(0xFF94A3B8)
+        )
+    }
+}
+
+@Composable
+private fun WeatherMiniGlyph(
+    condition: String,
+    sizeDp: androidx.compose.ui.unit.Dp
+) {
+    val condLower = condition.lowercase()
+    val isRain = condLower.contains("rain") || condLower.contains("shower") || condLower.contains("thunder")
+    val isCloud = isRain || condLower.contains("cloud") || condLower.contains("mist") || condLower.contains("fog") || condLower.contains("overcast")
+    Canvas(modifier = Modifier.size(sizeDp)) {
+        val w = size.width
+        val h = size.height
+        if (!isRain) {
+            drawCircle(
+                color = Color(0xFFFACC15),
+                radius = w * 0.24f,
+                center = Offset(if (isCloud) w * 0.66f else w * 0.50f, if (isCloud) h * 0.34f else h * 0.50f)
+            )
+        }
+        if (isCloud) {
+            drawCircle(Color(0xFFCBD5E1), radius = w * 0.21f, center = Offset(w * 0.36f, h * 0.52f))
+            drawCircle(Color(0xFFF8FAFC), radius = w * 0.24f, center = Offset(w * 0.56f, h * 0.48f))
+            drawRoundRect(
+                color = Color(0xFFE2E8F0),
+                topLeft = Offset(w * 0.20f, h * 0.48f),
+                size = androidx.compose.ui.geometry.Size(w * 0.58f, h * 0.24f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.12f)
+            )
+        }
+        if (isRain) {
+            drawLine(Color(0xFF38BDF8), Offset(w * 0.34f, h * 0.76f), Offset(w * 0.29f, h * 0.92f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(Color(0xFF38BDF8), Offset(w * 0.52f, h * 0.76f), Offset(w * 0.47f, h * 0.92f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(Color(0xFF38BDF8), Offset(w * 0.70f, h * 0.76f), Offset(w * 0.65f, h * 0.92f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
         }
     }
 }

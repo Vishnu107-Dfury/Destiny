@@ -91,6 +91,23 @@ data class SavedTripBookmark(
     val subtitle: String
 )
 
+data class HourlyWeatherSlot(
+    val timeLabel: String,
+    val temp: Int,
+    val condition: String,
+    val weatherCode: Int
+)
+
+data class DailyWeatherForecastSlot(
+    val dayLabel: String,
+    val dateLabel: String,
+    val condition: String,
+    val minTemp: Int,
+    val maxTemp: Int,
+    val rainProbability: Int,
+    val weatherCode: Int
+)
+
 data class LiveDestinationWeather(
     val location: String,
     val currentTemp: Int,
@@ -102,7 +119,12 @@ data class LiveDestinationWeather(
     val source: String,
     val latitude: Double? = null,
     val longitude: Double? = null,
-    val forecastSummary: List<String> = emptyList()
+    val forecastSummary: List<String> = emptyList(),
+    val minTemp: Int? = null,
+    val maxTemp: Int? = null,
+    val weatherCode: Int = 0,
+    val hourlySlots: List<HourlyWeatherSlot> = emptyList(),
+    val dailySlots: List<DailyWeatherForecastSlot> = emptyList()
 )
 
 data class ActiveDestinationTripState(

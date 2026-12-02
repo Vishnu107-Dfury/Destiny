@@ -844,9 +844,21 @@ fun DestinyNavHost(
         }
 
         composable(Screen.DiscoveryCarousel.route) {
+            val pState by personalizationViewModel.uiState.collectAsState()
+            val discDest = destination.ifBlank {
+                pState.activeTripState.destination.ifBlank { "Chennai" }
+            }
+            androidx.compose.runtime.LaunchedEffect(discDest) {
+                if (pState.bundle == null && !pState.isLoading) {
+                    personalizationViewModel.activateDestination(destination = discDest)
+                }
+            }
             DiscoveryCarouselScreen(
-                destination = destination,
+                destination = discDest,
                 highlights = highlights,
+                bundle = pState.bundle,
+                isLoading = pState.isLoading,
+                onRefreshDiscovery = { personalizationViewModel.refreshPersonalization() },
                 onAddToItinerary = { highlight ->
                     scope.launch {
                         repository.addItineraryItem(

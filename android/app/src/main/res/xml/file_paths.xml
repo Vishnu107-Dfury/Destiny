@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="bill_images" path="bills/" />
+    <cache-path name="temp_camera" path="temp_camera/" />
     <files-path name="saved_bills" path="bills/" />
+    <files-path name="destiny_media" path="destiny_media/" />
 </paths>

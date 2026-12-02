@@ -105,4 +105,20 @@
     <string name="clear_chat_confirm_title">Clear chat history?</string>
     <string name="clear_chat_confirm_body">This clears the messages from your chat window. You can continue sending new messages anytime.</string>
     <string name="action_clear">Clear</string>
+
+    <!-- Chat Media, Bills Collection, Member Add & QR Scanner -->
+    <string name="chat_take_photo_cd">Open camera to take and send photo</string>
+    <string name="chat_choose_photo_cd">Select photo from gallery</string>
+    <string name="chat_photo_ready_hint">Selected photo(s) ready to send</string>
+    <string name="bills_collection_title">Camera Photos Collection</string>
+    <string name="bills_collection_empty">Photos taken with the chat camera are saved here so you can review or remove them anytime.</string>
+    <string name="bills_remove_from_collection">Remove from Collection</string>
+    <string name="join_scan_qr">Scan QR Code</string>
+    <string name="qr_scanner_title">Scan Trip QR Code</string>
+    <string name="qr_scanner_subtitle">Point your camera at a DESTINY group invitation QR code</string>
+    <string name="qr_scanner_from_gallery">Scan QR from Gallery</string>
+    <string name="qr_scanner_perm_title">Camera access for QR scanner</string>
+    <string name="qr_scanner_perm_body">Allow camera access to scan a friend\'s group trip QR code, or pick a QR screenshot from your gallery.</string>
+    <string name="invite_add_person">Add Person</string>
+    <string name="invite_add_person_title">Add Person to Journey</string>
 </resources>

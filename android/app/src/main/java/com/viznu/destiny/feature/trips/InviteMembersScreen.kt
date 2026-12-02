@@ -27,31 +27,43 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import com.viznu.destiny.R
 import com.viznu.destiny.domain.model.GroupInvitation
 import com.viznu.destiny.domain.model.JoinStatus
 import com.viznu.destiny.domain.model.ParticipantRole
@@ -78,11 +90,16 @@ fun InviteMembersScreen(
     onRejectParticipant: (String) -> Unit = {},
     onRemoveParticipant: (String) -> Unit = {},
     onBlockParticipant: (String) -> Unit = {},
+    onAddPerson: (String, Double) -> Unit = { _, _ -> },
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    var showAddPersonDialog by remember { mutableStateOf(false) }
+    var newPersonName by remember { mutableStateOf("") }
+    var newPersonBudget by remember { mutableStateOf("") }
+    var addPersonError by remember { mutableStateOf<String?>(null) }
     val activeCode = invitation?.inviteCode?.ifBlank { inviteCode } ?: inviteCode
     val inviteLink = invitation?.inviteLink?.ifBlank { "https://destiny.app/join/$activeCode" }
         ?: "https://destiny.app/join/$activeCode"
@@ -277,11 +294,26 @@ fun InviteMembersScreen(
 
             // Group Member List
             Spacer(modifier = Modifier.height(18.dp))
-            Text(
-                text = "Participants (${participants.size})",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Participants (${participants.size})",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                )
+                if (isAdmin) {
+                    OutlinedButton(
+                        onClick = { showAddPersonDialog = true },
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.invite_add_person))
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(8.dp))
 
             participants.forEach { p ->
@@ -362,5 +394,69 @@ fun InviteMembersScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
         }
+    }
+
+    if (showAddPersonDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showAddPersonDialog = false
+                addPersonError = null
+            },
+            title = { Text(stringResource(R.string.invite_add_person_title), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = newPersonName,
+                        onValueChange = { newPersonName = it; addPersonError = null },
+                        label = { Text("Person's Name") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = newPersonBudget,
+                        onValueChange = { raw ->
+                            if (raw.all { it.isDigit() || it == '.' }) newPersonBudget = raw
+                        },
+                        label = { Text("Contribution ₹ (Optional)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (addPersonError != null) {
+                        Text(addPersonError!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val cleanName = newPersonName.trim()
+                        if (cleanName.length < 2) {
+                            addPersonError = "Please enter at least 2 characters."
+                            return@TextButton
+                        }
+                        val amt = newPersonBudget.trim().toDoubleOrNull() ?: 0.0
+                        onAddPerson(cleanName, amt)
+                        newPersonName = ""
+                        newPersonBudget = ""
+                        addPersonError = null
+                        showAddPersonDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.invite_add_person), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showAddPersonDialog = false
+                        addPersonError = null
+                    }
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }

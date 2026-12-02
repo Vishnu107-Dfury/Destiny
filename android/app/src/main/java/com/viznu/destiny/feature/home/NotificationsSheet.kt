@@ -32,7 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.viznu.destiny.R
 import com.viznu.destiny.domain.model.Expense
+import com.viznu.destiny.domain.model.JoinStatus
+import com.viznu.destiny.domain.model.ParticipantRole
 import com.viznu.destiny.domain.model.Trip
+import com.viznu.destiny.domain.model.TripParticipant
 import com.viznu.destiny.ui.theme.DestinyTheme
 
 data class DestinyUpdateFeedItem(
@@ -49,12 +52,26 @@ data class DestinyUpdateFeedItem(
 fun NotificationsUpdatesSheet(
     activeTrip: Trip?,
     expenses: List<Expense>,
+    participants: List<TripParticipant> = emptyList(),
     notificationsEnabled: Boolean,
     onOpenSettingsClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val joinedTravelers = participants
+        .filter { !it.isBlocked && it.joinStatus == JoinStatus.APPROVED && it.role != ParticipantRole.ADMIN && it.userId != activeTrip?.ownerId }
+        .sortedByDescending { it.joinedAt }
+
     val updates = buildList {
         if (activeTrip != null) {
+            joinedTravelers.forEach { person ->
+                add(
+                    DestinyUpdateFeedItem(
+                        title = "${person.displayName} joined the journey",
+                        detail = "Added to ${activeTrip.name} (${activeTrip.origin} → ${activeTrip.destination})",
+                        badge = "JOINED JOURNEY"
+                    )
+                )
+            }
             add(
                 DestinyUpdateFeedItem(
                     title = "Active Trip: ${activeTrip.name}",

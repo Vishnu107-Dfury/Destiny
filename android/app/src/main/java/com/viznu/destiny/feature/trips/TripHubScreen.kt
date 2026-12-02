@@ -111,6 +111,7 @@ fun TripHubScreen(
     onOpenCheckpointsClick: () -> Unit = {},
     onOpenHistoryClick: () -> Unit = {},
     onUpdateOwnInvestment: (Double, String) -> Unit = { _, _ -> },
+    onAddPerson: (String, Double) -> Unit = { _, _ -> },
     onFinishTripConfirmed: () -> Unit = {},
     onBackClick: () -> Unit,
     permissionsViewModel: PermissionsViewModel = viewModel(),
@@ -604,15 +605,67 @@ fun TripHubScreen(
                             }
                         }
                     } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            TextButton(onClick = { showEditMyInvest = true }) {
-                                Text("Edit My Investment")
+                        var showQuickAddPerson by remember { mutableStateOf(false) }
+                        var quickName by remember { mutableStateOf("") }
+                        var quickInvest by remember { mutableStateOf("") }
+                        if (showQuickAddPerson) {
+                            OutlinedTextField(
+                                value = quickName,
+                                onValueChange = { quickName = it },
+                                label = { Text("Person's Name") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            OutlinedTextField(
+                                value = quickInvest,
+                                onValueChange = { raw -> if (raw.all { it.isDigit() || it == '.' }) quickInvest = raw },
+                                label = { Text("Contribution ₹ (Optional)") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TextButton(
+                                    onClick = { showQuickAddPerson = false; quickName = ""; quickInvest = "" },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Cancel")
+                                }
+                                Button(
+                                    onClick = {
+                                        val clean = quickName.trim()
+                                        if (clean.length >= 2) {
+                                            onAddPerson(clean, quickInvest.trim().toDoubleOrNull() ?: 0.0)
+                                            quickName = ""
+                                            quickInvest = ""
+                                            showQuickAddPerson = false
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Add")
+                                }
                             }
-                            TextButton(onClick = { showCrewDialog = false }) {
-                                Text("Close", fontWeight = FontWeight.Bold)
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                TextButton(onClick = { showQuickAddPerson = true }) {
+                                    Text("Add Person")
+                                }
+                                TextButton(onClick = { showEditMyInvest = true }) {
+                                    Text("Edit Budget")
+                                }
+                                TextButton(onClick = { showCrewDialog = false }) {
+                                    Text("Close", fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }

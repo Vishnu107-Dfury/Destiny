@@ -574,7 +574,7 @@ fun DestinyNavHost(
                 activeTrip = activeTrip,
                 messages = groupMessages,
                 memberCount = members.size.coerceAtLeast(activeTrip?.memberCount ?: 1),
-                onSendMessage = { text -> scope.launch { repository.sendGroupMessage(activeTripId, text) } },
+                onSendMessage = { text, imageUrl -> scope.launch { repository.sendGroupMessage(activeTripId, text, imageUrl) } },
                 onPlanGroupTripClick = { navController.navigate(Screen.TravelModeSelection.route) },
                 onJoinGroupClick = { navController.navigate(Screen.JoinTrip.route) },
                 onBackClick = { navController.popBackStack() }
@@ -586,6 +586,7 @@ fun DestinyNavHost(
                 activeTrip = activeTrip,
                 wallet = wallet,
                 expenses = expenses,
+                participants = participants,
                 onCreateTripClick = { prefillDest ->
                     if (prefillDest.isBlank()) {
                         navController.navigate(Screen.TravelModeSelection.route)
@@ -683,6 +684,11 @@ fun DestinyNavHost(
                     onUpdateOwnInvestment = { invest, suggestion ->
                         scope.launch {
                             repository.updateParticipantInvestment(activeTripId, currentUid, invest, suggestion)
+                        }
+                    },
+                    onAddPerson = { name, invest ->
+                        scope.launch {
+                            repository.addManualParticipant(activeTripId, name, invest)
                         }
                     },
                     onFinishTripConfirmed = {
@@ -785,6 +791,7 @@ fun DestinyNavHost(
                     onRejectParticipant = { uid -> scope.launch { repository.rejectParticipant(activeTripId, uid) } },
                     onRemoveParticipant = { uid -> scope.launch { repository.removeParticipant(activeTripId, uid) } },
                     onBlockParticipant = { uid -> scope.launch { repository.blockParticipant(activeTripId, uid) } },
+                    onAddPerson = { name, invest -> scope.launch { repository.addManualParticipant(activeTripId, name, invest) } },
                     onBackClick = { navController.popBackStack() }
                 )
             }

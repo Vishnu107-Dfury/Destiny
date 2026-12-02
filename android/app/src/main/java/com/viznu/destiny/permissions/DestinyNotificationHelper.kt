@@ -19,6 +19,8 @@ import com.viznu.destiny.MainActivity
 import com.viznu.destiny.R
 import com.viznu.destiny.data.auth.AuthService
 import com.viznu.destiny.data.repository.DestinyRepositoryImpl
+import com.viznu.destiny.domain.model.JoinStatus
+import com.viznu.destiny.domain.model.ParticipantRole
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -137,6 +139,38 @@ object DestinyNotificationHelper {
     }
 
     @SuppressLint("MissingPermission")
+    fun showMemberJoinedNotification(
+        context: Context,
+        memberName: String,
+        tripName: String,
+        messageText: String = "$memberName has joined the journey!",
+        notificationId: Int = 2051,
+        bypassPreferenceCheck: Boolean = false
+    ): Boolean {
+        if (!canPostNotifications(context)) return false
+        val state = PermissionManager.getInstance(context).uiState.value
+        if (!bypassPreferenceCheck && (!state.preferences.notificationsEnabled || !state.preferences.notifTripsReminders)) {
+            return false
+        }
+
+        ensureChannel(context, CHANNEL_TRIPS, "Trips and reminders", NotificationManager.IMPORTANCE_HIGH)
+        val notification = NotificationCompat.Builder(context, CHANNEL_TRIPS)
+            .setSmallIcon(R.drawable.ic_notification_destiny)
+            .setLargeIcon(getAppBadgeBitmap(context))
+            .setColor(0xFFFE1256.toInt())
+            .setContentTitle("$memberName joined $tripName")
+            .setContentText(messageText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(messageText))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(buildOpenAppPendingIntent(context, "home", notificationId))
+            .build()
+
+        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        return true
+    }
+
+    @SuppressLint("MissingPermission")
     fun showChatNotification(
         context: Context,
         senderName: String,
@@ -210,11 +244,14 @@ object DestinyNotificationMonitor {
     private var monitorJob: Job? = null
     private var chatJob: Job? = null
     private var expenseJob: Job? = null
+    private var participantsJob: Job? = null
 
     private val seenMessageIds = mutableSetOf<String>()
     private val seenExpenseIds = mutableSetOf<String>()
     private var initializedChatTripId: String? = null
     private var initializedExpenseTripId: String? = null
+
+    private const val PREFS_MONITOR = "destiny_notif_monitor"
 
     fun start(context: Context) {
         if (monitorJob?.isActive == true) return
@@ -227,6 +264,7 @@ object DestinyNotificationMonitor {
                 val tripId = activeTrip?.id.orEmpty()
                 chatJob?.cancel()
                 expenseJob?.cancel()
+                participantsJob?.cancel()
                 if (activeTrip == null || tripId.isBlank()) return@collectLatest
 
                 chatJob = scope.launch {
@@ -240,13 +278,18 @@ object DestinyNotificationMonitor {
                         msgs.filter { it.id !in seenMessageIds }.forEach { msg ->
                             seenMessageIds.add(msg.id)
                             if (msg.senderId != myUid) {
-                                DestinyNotificationHelper.showChatNotification(
-                                    context = appContext,
-                                    senderName = msg.senderName,
-                                    tripName = activeTrip.name,
-                                    messageText = msg.text,
-                                    notificationId = (2100 + (msg.id.hashCode() and 0x0FFF))
-                                )
+                                val previewText = msg.text.ifBlank {
+                                    if (!msg.imageUrl.isNullOrBlank()) "Sent a photo" else ""
+                                }
+                                if (previewText.isNotBlank()) {
+                                    DestinyNotificationHelper.showChatNotification(
+                                        context = appContext,
+                                        senderName = msg.senderName,
+                                        tripName = activeTrip.name,
+                                        messageText = previewText,
+                                        notificationId = (2100 + (msg.id.hashCode() and 0x0FFF))
+                                    )
+                                }
                             }
                         }
                     }
@@ -270,6 +313,35 @@ object DestinyNotificationMonitor {
                                     notificationId = (2200 + (exp.id.hashCode() and 0x0FFF))
                                 )
                             }
+                        }
+                    }
+                }
+
+                participantsJob = scope.launch {
+                    val prefs = appContext.getSharedPreferences(PREFS_MONITOR, Context.MODE_PRIVATE)
+                    val prefKey = "seen_members_$tripId"
+                    val persistedSeen = prefs.getStringSet(prefKey, emptySet())?.toMutableSet() ?: mutableSetOf()
+
+                    repository.getParticipants(tripId).collectLatest { participants ->
+                        val newlyJoined = participants.filter { p ->
+                            !p.isBlocked &&
+                                p.joinStatus == JoinStatus.APPROVED &&
+                                p.role != ParticipantRole.ADMIN &&
+                                p.userId != activeTrip.ownerId &&
+                                p.userId !in persistedSeen
+                        }
+                        if (newlyJoined.isNotEmpty()) {
+                            newlyJoined.forEach { p ->
+                                persistedSeen.add(p.userId)
+                                DestinyNotificationHelper.showMemberJoinedNotification(
+                                    context = appContext,
+                                    memberName = p.displayName,
+                                    tripName = activeTrip.name,
+                                    messageText = "${p.displayName} has joined the journey!",
+                                    notificationId = (2300 + (p.userId.hashCode() and 0x0FFF))
+                                )
+                            }
+                            prefs.edit().putStringSet(prefKey, persistedSeen.toSet()).apply()
                         }
                     }
                 }

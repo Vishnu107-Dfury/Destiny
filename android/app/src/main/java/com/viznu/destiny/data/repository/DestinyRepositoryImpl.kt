@@ -856,6 +856,57 @@ class DestinyRepositoryImpl : TripRepository {
         }
     }
 
+    override suspend fun addManualParticipant(
+        tripId: String,
+        displayName: String,
+        personalInvestment: Double
+    ) {
+        val cleanName = displayName.trim()
+        if (tripId.isBlank() || cleanName.isBlank()) return
+        val newUserId = "guest_${UUID.randomUUID().toString().take(8)}"
+        val cleanInvest = personalInvestment.coerceAtLeast(0.0)
+        val newParticipant = TripParticipant(
+            participantId = "part_${newUserId}_${tripId.take(6)}",
+            tripId = tripId,
+            userId = newUserId,
+            displayName = cleanName,
+            role = ParticipantRole.MEMBER,
+            joinStatus = JoinStatus.APPROVED,
+            isBlocked = false,
+            personalInvestment = cleanInvest,
+            suggestion = "",
+            joinedAt = System.currentTimeMillis()
+        )
+        val current = participantsState.value[tripId].orEmpty()
+        participantsState.value = participantsState.value + (tripId to (current + newParticipant))
+        if (cleanInvest > 0.0) {
+            tripsState.value = tripsState.value.map {
+                if (it.id == tripId) it.copy(budget = (it.budget + cleanInvest).coerceAtLeast(0.0)) else it
+            }
+            walletsState.value[tripId]?.let { w ->
+                walletsState.value = walletsState.value + (tripId to w.copy(totalContributed = (w.totalContributed + cleanInvest).coerceAtLeast(0.0)))
+            }
+        }
+        syncMembersMapFromParticipants(tripId)
+        if (auth.currentUser != null) {
+            repoScope.launch {
+                runCatching {
+                    DestinyMongoApi.post(
+                        "/api/trips/participants",
+                        JSONObject().apply {
+                            put("tripId", tripId)
+                            put("userId", newUserId)
+                            put("displayName", cleanName)
+                            put("action", "update_investment")
+                            put("personalInvestment", cleanInvest)
+                            put("suggestion", "")
+                        }
+                    )
+                }
+            }
+        }
+    }
+
     override suspend fun approveParticipant(tripId: String, userId: String) {
         updateParticipant(tripId, userId, "approve") { it.copy(joinStatus = JoinStatus.APPROVED, isBlocked = false) }
     }
@@ -1023,16 +1074,18 @@ class DestinyRepositoryImpl : TripRepository {
     override fun getGroupMessages(tripId: String): Flow<List<GroupMessage>> =
         groupMessagesState.map { it[tripId].orEmpty().sortedBy { m -> m.timestampMillis } }
 
-    override suspend fun sendGroupMessage(tripId: String, text: String) {
+    override suspend fun sendGroupMessage(tripId: String, text: String, imageUrl: String?) {
         val clean = text.trim()
-        if (tripId.isBlank() || clean.isEmpty()) return
+        val cleanImg = imageUrl?.trim()?.takeIf { it.isNotBlank() }
+        if (tripId.isBlank() || (clean.isEmpty() && cleanImg == null)) return
         val msg = GroupMessage(
             id = "msg_${UUID.randomUUID().toString().take(8)}",
             tripId = tripId,
             senderId = currentUserId(),
             senderName = currentUserDisplayName(),
             text = clean,
-            timestampMillis = System.currentTimeMillis()
+            timestampMillis = System.currentTimeMillis(),
+            imageUrl = cleanImg
         )
         val current = groupMessagesState.value[tripId].orEmpty()
         groupMessagesState.value = groupMessagesState.value + (tripId to (current + msg))
@@ -1053,6 +1106,9 @@ class DestinyRepositoryImpl : TripRepository {
                                 put("senderName", msg.senderName)
                                 put("text", msg.text)
                                 put("timestampMillis", msg.timestampMillis)
+                                if (cleanImg != null) {
+                                    put("imageUrl", cleanImg)
+                                }
                             }
                         )
                     }
@@ -1400,7 +1456,8 @@ class DestinyRepositoryImpl : TripRepository {
                 val id = obj.optString("id")
                 val tripId = obj.optString("tripId")
                 val text = obj.optString("text")
-                if (id.isBlank() || tripId.isBlank() || text.isBlank()) continue
+                val imageUrl = obj.optString("imageUrl").takeIf { it.isNotBlank() }
+                if (id.isBlank() || tripId.isBlank() || (text.isBlank() && imageUrl == null)) continue
                 add(
                     GroupMessage(
                         id = id,
@@ -1408,7 +1465,8 @@ class DestinyRepositoryImpl : TripRepository {
                         senderId = obj.optString("senderId"),
                         senderName = obj.optString("senderName").ifBlank { "Traveler" },
                         text = text,
-                        timestampMillis = obj.optLong("timestampMillis", 0L)
+                        timestampMillis = obj.optLong("timestampMillis", 0L),
+                        imageUrl = imageUrl
                     )
                 )
             }

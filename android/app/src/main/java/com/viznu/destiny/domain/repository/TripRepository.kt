@@ -70,6 +70,11 @@ interface TripRepository {
         personalInvestment: Double,
         suggestion: String
     )
+    suspend fun addManualParticipant(
+        tripId: String,
+        displayName: String,
+        personalInvestment: Double = 0.0
+    )
     suspend fun approveParticipant(tripId: String, userId: String)
     suspend fun rejectParticipant(tripId: String, userId: String)
     suspend fun removeParticipant(tripId: String, userId: String)
@@ -82,5 +87,5 @@ interface TripRepository {
 
     // Group Text Messaging
     fun getGroupMessages(tripId: String): Flow<List<com.viznu.destiny.domain.model.GroupMessage>>
-    suspend fun sendGroupMessage(tripId: String, text: String)
+    suspend fun sendGroupMessage(tripId: String, text: String, imageUrl: String? = null)
 }

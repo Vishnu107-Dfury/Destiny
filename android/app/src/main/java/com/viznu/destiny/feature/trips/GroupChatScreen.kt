@@ -1,7 +1,9 @@
 package com.viznu.destiny.feature.trips
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.GroupAdd
@@ -44,8 +49,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,18 +64,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.viznu.destiny.R
 import com.viznu.destiny.data.auth.AuthService
 import com.viznu.destiny.domain.model.GroupMessage
 import com.viznu.destiny.domain.model.Trip
+import com.viznu.destiny.permissions.BillsCollectionStore
 import com.viznu.destiny.permissions.DestinyMediaActionRow
-import com.viznu.destiny.permissions.DestinyMediaAttachments
+import com.viznu.destiny.permissions.GalleryPicker
 import com.viznu.destiny.permissions.PermissionManager
 import com.viznu.destiny.permissions.PermissionsViewModel
 import com.viznu.destiny.permissions.rememberDestinyPhotoController
 import com.viznu.destiny.ui.components.DestinyTopAppBar
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -81,7 +91,7 @@ fun GroupChatScreen(
     activeTrip: Trip?,
     messages: List<GroupMessage>,
     memberCount: Int,
-    onSendMessage: (String) -> Unit,
+    onSendMessage: (String, String?) -> Unit,
     onPlanGroupTripClick: () -> Unit,
     onJoinGroupClick: () -> Unit,
     onBackClick: () -> Unit,
@@ -89,11 +99,13 @@ fun GroupChatScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val currentUid = AuthService.currentUser?.uid ?: "local_user"
     val tripId = activeTrip?.id ?: "default"
     var draft by remember { mutableStateOf("") }
-    var showPhotoTools by remember { mutableStateOf(false) }
+    var showMediaDisabledNotice by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
+    var previewImageUrl by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val timeFormatter = remember { SimpleDateFormat("hh:mm a", Locale.getDefault()) }
 
@@ -106,12 +118,29 @@ fun GroupChatScreen(
         messages.filter { it.timestampMillis > clearedAfter }
     }
 
-    var attachedChatPhotos by remember(tripId) {
-        mutableStateOf(DestinyMediaAttachments.getPhotos(context, "chat_$tripId"))
-    }
-    val chatPhotoController = rememberDestinyPhotoController(storageFolder = "chat") { savedUri ->
-        attachedChatPhotos = DestinyMediaAttachments.addPhoto(context, "chat_$tripId", savedUri)
-        showPhotoTools = false
+    val pendingSelectedPhotos = remember(tripId) { mutableStateListOf<String>() }
+    val chatPhotoController = rememberDestinyPhotoController(
+        storageFolder = "chat",
+        onCameraPhotoSaved = { savedUri ->
+            scope.launch {
+                BillsCollectionStore.saveCameraCaptureToCollection(
+                    context = context,
+                    sourceUriString = savedUri,
+                    tripName = activeTrip?.name ?: "Destiny Trip",
+                    source = "Chat Camera"
+                )
+                val encoded = GalleryPicker.encodeImageForChat(context, savedUri) ?: savedUri
+                val caption = draft.trim()
+                onSendMessage(caption, encoded)
+                if (caption.isNotEmpty()) draft = ""
+                Toast.makeText(context, "Photo sent & saved to Bills & Records", Toast.LENGTH_SHORT).show()
+            }
+        }
+    ) { gallerySavedUri ->
+        if (gallerySavedUri.isNotBlank() && !pendingSelectedPhotos.contains(gallerySavedUri)) {
+            pendingSelectedPhotos.add(gallerySavedUri)
+        }
+        showMediaDisabledNotice = false
     }
 
     LaunchedEffect(visibleMessages.size) {
@@ -124,13 +153,13 @@ fun GroupChatScreen(
         modifier = modifier
             .fillMaxSize()
             .imePadding(),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = Color.Transparent,
         topBar = {
             DestinyTopAppBar(
                 title = activeTrip?.let { "${it.name} ($memberCount)" } ?: "Group Chat",
                 onBackClick = onBackClick,
                 actions = {
-                    if (activeTrip != null && (visibleMessages.isNotEmpty() || attachedChatPhotos.isNotEmpty())) {
+                    if (activeTrip != null && (visibleMessages.isNotEmpty() || pendingSelectedPhotos.isNotEmpty())) {
                         IconButton(onClick = { showClearConfirm = true }) {
                             Icon(
                                 imageVector = Icons.Default.DeleteSweep,
@@ -235,7 +264,10 @@ fun GroupChatScreen(
                                     else MaterialTheme.colorScheme.surfaceContainerHigh,
                                     modifier = Modifier.widthIn(max = 280.dp)
                                 ) {
-                                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
                                         if (!isMine) {
                                             Text(
                                                 text = msg.senderName,
@@ -243,12 +275,29 @@ fun GroupChatScreen(
                                                 color = MaterialTheme.colorScheme.primary
                                             )
                                         }
-                                        Text(
-                                            text = msg.text,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = if (isMine) MaterialTheme.colorScheme.onPrimaryContainer
-                                            else MaterialTheme.colorScheme.onSurface
-                                        )
+                                        if (!msg.imageUrl.isNullOrBlank()) {
+                                            val model = remember(msg.imageUrl) {
+                                                GalleryPicker.decodeChatImageModel(msg.imageUrl)
+                                            }
+                                            AsyncImage(
+                                                model = model,
+                                                contentDescription = "Shared trip photo",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 120.dp, max = 220.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .clickable { previewImageUrl = msg.imageUrl }
+                                            )
+                                        }
+                                        if (msg.text.isNotBlank()) {
+                                            Text(
+                                                text = msg.text,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = if (isMine) MaterialTheme.colorScheme.onPrimaryContainer
+                                                else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
                                         Text(
                                             text = timeFormatter.format(Date(msg.timestampMillis)),
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -263,63 +312,121 @@ fun GroupChatScreen(
                     }
                 }
 
-                if (attachedChatPhotos.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                if (pendingSelectedPhotos.isNotEmpty()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        attachedChatPhotos.forEach { photoUri ->
-                            AsyncImage(
-                                model = photoUri,
-                                contentDescription = "Shared trip photo",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.chat_photo_ready_hint),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
                             )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                pendingSelectedPhotos.forEachIndexed { idx, photoUri ->
+                                    Box(modifier = Modifier.size(64.dp)) {
+                                        AsyncImage(
+                                            model = photoUri,
+                                            contentDescription = "Selected photo",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .clip(RoundedCornerShape(10.dp))
+                                        )
+                                        IconButton(
+                                            onClick = { pendingSelectedPhotos.removeAt(idx) },
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .size(22.dp)
+                                                .clip(CircleShape)
+                                                .background(Color.Black.copy(alpha = 0.65f))
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Remove selected photo",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
 
-                if (showPhotoTools) {
+                if (showMediaDisabledNotice && (!permUiState.preferences.cameraPhotosEnabled || chatPhotoController.isPhotoAccessRevoked())) {
                     Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                         DestinyMediaActionRow(
                             cameraPhotosEnabled = permUiState.preferences.cameraPhotosEnabled,
                             photoAccessRevokedInPhone = chatPhotoController.isPhotoAccessRevoked(),
-                            onTakePhotoClick = { chatPhotoController.requestTakePhoto() },
-                            onChoosePhotoClick = { chatPhotoController.requestChooseGallery() },
-                            onEnableInAppSettings = { permissionsViewModel.setCameraPhotosEnabled(true) },
+                            onTakePhotoClick = { chatPhotoController.requestTakePhotoDirect() },
+                            onChoosePhotoClick = { chatPhotoController.requestChooseGalleryDirect() },
+                            onEnableInAppSettings = {
+                                permissionsViewModel.setCameraPhotosEnabled(true)
+                                showMediaDisabledNotice = false
+                            },
                             onOpenPhoneSettings = { PermissionManager.openAppDetailsSettings(context) }
                         )
                     }
                 }
+
+                val canSend = draft.isNotBlank() || pendingSelectedPhotos.isNotEmpty()
 
                 // Message Input Bar
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     IconButton(
-                        onClick = { showPhotoTools = !showPhotoTools },
-                        modifier = Modifier.size(48.dp)
+                        onClick = {
+                            if (!permUiState.preferences.cameraPhotosEnabled) {
+                                showMediaDisabledNotice = true
+                            } else {
+                                chatPhotoController.requestTakePhotoDirect()
+                            }
+                        },
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CameraAlt,
+                            contentDescription = stringResource(R.string.chat_take_photo_cd),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            if (!permUiState.preferences.cameraPhotosEnabled || chatPhotoController.isPhotoAccessRevoked()) {
+                                showMediaDisabledNotice = true
+                            } else {
+                                chatPhotoController.requestChooseGalleryDirect()
+                            }
+                        },
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.AddPhotoAlternate,
-                            contentDescription = "Add photo",
+                            contentDescription = stringResource(R.string.chat_choose_photo_cd),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it },
-                        placeholder = { Text("Message ${activeTrip.destination} group...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        placeholder = { Text("Message ${activeTrip.destination}...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                         maxLines = 3,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(16.dp),
@@ -333,24 +440,63 @@ fun GroupChatScreen(
                         )
                     )
                     IconButton(
-                        enabled = draft.isNotBlank(),
+                        enabled = canSend,
                         onClick = {
-                            val text = draft.trim()
-                            if (text.isNotEmpty()) {
-                                onSendMessage(text)
+                            val textToSend = draft.trim()
+                            val photosToSend = pendingSelectedPhotos.toList()
+                            if (photosToSend.isNotEmpty()) {
+                                draft = ""
+                                pendingSelectedPhotos.clear()
+                                scope.launch {
+                                    photosToSend.forEachIndexed { idx, uriStr ->
+                                        val encoded = GalleryPicker.encodeImageForChat(context, uriStr) ?: uriStr
+                                        onSendMessage(if (idx == 0) textToSend else "", encoded)
+                                    }
+                                }
+                            } else if (textToSend.isNotEmpty()) {
+                                onSendMessage(textToSend, null)
                                 draft = ""
                             }
                         },
                         modifier = Modifier
                             .size(46.dp)
                             .clip(CircleShape)
-                            .background(if (draft.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                            .background(if (canSend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = "Send Message",
-                            tint = if (draft.isNotBlank()) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (canSend) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    if (previewImageUrl != null) {
+        val url = previewImageUrl!!
+        Dialog(onDismissRequest = { previewImageUrl = null }) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AsyncImage(
+                        model = GalleryPicker.decodeChatImageModel(url),
+                        contentDescription = "Chat Photo Preview",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 200.dp, max = 420.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    TextButton(
+                        onClick = { previewImageUrl = null },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Close")
                     }
                 }
             }
@@ -366,6 +512,7 @@ fun GroupChatScreen(
                 TextButton(
                     onClick = {
                         showClearConfirm = false
+                        pendingSelectedPhotos.clear()
                         permissionsViewModel.clearChatHistory(tripId)
                     }
                 ) {

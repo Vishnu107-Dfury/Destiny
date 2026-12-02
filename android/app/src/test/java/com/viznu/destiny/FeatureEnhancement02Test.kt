@@ -9,6 +9,7 @@ import com.viznu.destiny.domain.model.PublicTransportType
 import com.viznu.destiny.domain.model.SplitMode
 import com.viznu.destiny.domain.usecase.SimplifyDebtsUseCase
 import com.viznu.destiny.domain.validation.InputValidator
+import com.viznu.destiny.feature.trips.extractDestinyInviteCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -125,5 +126,13 @@ class FeatureEnhancement02Test {
 
         assertFalse(InputValidator.validatePhone("123").isValid)
         assertTrue(InputValidator.validatePhone("9876543210").isValid)
+    }
+
+    @Test
+    fun test12_extractDestinyInviteCodeFromQrPayloads() {
+        assertEquals("DST-AB12CD", extractDestinyInviteCode("https://destiny.app/join/dst-ab12cd"))
+        assertEquals("DST-AB12CD", extractDestinyInviteCode("https://destiny.app/join/DST-AB12CD?ref=qr"))
+        assertEquals("DST-99XY11", extractDestinyInviteCode("destiny://open?code=dst-99xy11&src=share"))
+        assertEquals("DST-1234AB", extractDestinyInviteCode("  dst-1234ab  "))
     }
 }

@@ -120,6 +120,7 @@ fun HomeScreen(
     activeTrip: Trip?,
     wallet: Wallet?,
     expenses: List<Expense> = emptyList(),
+    participants: List<com.viznu.destiny.domain.model.TripParticipant> = emptyList(),
     onCreateTripClick: (String) -> Unit,
     onAddExpenseClick: () -> Unit,
     onPlanTripClick: () -> Unit = {},
@@ -317,7 +318,14 @@ fun HomeScreen(
                     temperatureText = topBarTemp,
                     onMenuClick = { scope.launch { drawerState.open() } },
                     onNotificationsClick = { showNotificationsSheet = true },
-                    showNotificationBadge = activeTrip != null || expenses.isNotEmpty(),
+                    showNotificationBadge = activeTrip != null ||
+                        expenses.isNotEmpty() ||
+                        participants.any {
+                            !it.isBlocked &&
+                                it.joinStatus == com.viznu.destiny.domain.model.JoinStatus.APPROVED &&
+                                it.role != com.viznu.destiny.domain.model.ParticipantRole.ADMIN &&
+                                it.userId != activeTrip?.ownerId
+                        },
                     onWeatherClick = { showWeatherDialog = true },
                     onProfileClick = { showProfileDialog = true },
                     isMenuOpen = drawerState.isOpen
@@ -787,6 +795,7 @@ fun HomeScreen(
         NotificationsUpdatesSheet(
             activeTrip = activeTrip,
             expenses = expenses,
+            participants = participants,
             notificationsEnabled = permissionsUiState.isNotificationsActive,
             onOpenSettingsClick = onOpenSettingsClick,
             onDismiss = { showNotificationsSheet = false }

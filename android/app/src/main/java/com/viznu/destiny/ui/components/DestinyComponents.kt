@@ -1,5 +1,6 @@
 package com.viznu.destiny.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -15,18 +16,28 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.drawscope.rotate
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -497,13 +508,78 @@ fun DestinyQuickActionPills(
 }
 
 @Composable
+private fun DestinyNavWheelGraphic(
+    rotationDegrees: Float,
+    rimColor: Color,
+    hubAccentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(
+        modifier = modifier
+            .size(28.dp)
+            .graphicsLayer { rotationZ = rotationDegrees }
+    ) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val radius = size.minDimension * 0.43f
+
+        // Outer steering/travel wheel rim
+        drawCircle(
+            color = rimColor,
+            radius = radius,
+            center = Offset(cx, cy),
+            style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+        )
+        // Subtle inner rim highlight
+        drawCircle(
+            color = rimColor.copy(alpha = 0.32f),
+            radius = radius * 0.78f,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.dp.toPx())
+        )
+        // 3 radial spokes forming the classic Y steering wheel (upper-left, upper-right, bottom)
+        listOf(210.0, 330.0, 90.0).forEach { angleDeg ->
+            val rad = Math.toRadians(angleDeg)
+            val startR = radius * 0.28f
+            val endR = radius * 0.94f
+            drawLine(
+                color = rimColor,
+                start = Offset(
+                    cx + (startR * cos(rad)).toFloat(),
+                    cy + (startR * sin(rad)).toFloat()
+                ),
+                end = Offset(
+                    cx + (endR * cos(rad)).toFloat(),
+                    cy + (endR * sin(rad)).toFloat()
+                ),
+                strokeWidth = 2.6.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+        // Center hub ring & coral accent dot
+        drawCircle(
+            color = rimColor,
+            radius = radius * 0.30f,
+            center = Offset(cx, cy),
+            style = Stroke(width = 2.dp.toPx())
+        )
+        drawCircle(
+            color = hubAccentColor,
+            radius = radius * 0.17f,
+            center = Offset(cx, cy)
+        )
+    }
+}
+
+@Composable
 fun DestinyBottomNav(
     selectedIndex: Int,
     onHomeClick: () -> Unit,
     onGroupChatClick: () -> Unit,
     onAddExpensesClick: () -> Unit,
     onStartJourneyClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialExpanded: Boolean = false
 ) {
     val items = listOf(
         Triple("Home", Icons.Outlined.Home to Icons.Rounded.Home, onHomeClick),
@@ -512,83 +588,164 @@ fun DestinyBottomNav(
         Triple("Map", Icons.Outlined.Map to Icons.Rounded.Map, onStartJourneyClick)
     )
 
-    // Individual floating translucent pill buttons with a 100% transparent container
-    Row(
+    var isExpanded by remember { mutableStateOf(initialExpanded) }
+    val wheelDiameter = 56.dp
+
+    val wheelRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 360f else 0f,
+        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        label = "WheelRollRotation"
+    )
+    val revealFraction by animateFloatAsState(
+        targetValue = if (isExpanded) 1f else 0f,
+        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+        label = "WheelNavReveal"
+    )
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .background(Color.Transparent)
             .navigationBarsPadding()
-            .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 14.dp),
+        contentAlignment = Alignment.BottomStart
     ) {
-        items.forEachIndexed { idx, (label, icons, onClick) ->
-            val isSelected = idx == selectedIndex
-            val icon = if (isSelected) icons.second else icons.first
-            val liftDp by animateDpAsState(
-                targetValue = if (isSelected) (-4).dp else 0.dp,
-                animationSpec = tween(durationMillis = 220),
-                label = "NavLift"
-            )
-            val scale by animateFloatAsState(
-                targetValue = if (isSelected) 1.04f else 1f,
-                animationSpec = tween(durationMillis = 220),
-                label = "NavScale"
-            )
-            Surface(
-                onClick = onClick,
-                shape = RoundedCornerShape(999.dp),
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.primaryContainer
+        val expandedWidth = maxWidth.coerceAtLeast(wheelDiameter)
+        val containerWidth by animateDpAsState(
+            targetValue = if (isExpanded) expandedWidth else wheelDiameter,
+            animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+            label = "WheelBarWidth"
+        )
+
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = if (isExpanded || revealFraction > 0.05f) {
+                MaterialTheme.colorScheme.surfaceContainerHighest
+            } else {
+                MaterialTheme.colorScheme.primaryContainer
+            },
+            border = BorderStroke(
+                width = 1.4.dp,
+                color = if (isExpanded) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                },
-                border = BorderStroke(
-                    width = if (isSelected) 1.6.dp else 1.dp,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
-                    }
-                ),
-                shadowElevation = if (isSelected) 12.dp else 6.dp,
-                tonalElevation = 0.dp,
+                    MaterialTheme.colorScheme.primary
+                }
+            ),
+            shadowElevation = if (isExpanded) 12.dp else 8.dp,
+            tonalElevation = 0.dp,
+            modifier = Modifier
+                .width(containerWidth)
+                .height(wheelDiameter)
+                .clip(RoundedCornerShape(999.dp))
+                .clipToBounds()
+        ) {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 52.dp)
-                    .graphicsLayer {
-                        translationY = liftDp.toPx()
-                        scaleX = scale
-                        scaleY = scale
-                    }
-                    .semantics {
-                        contentDescription = label
-                        selected = isSelected
-                    }
+                    .requiredWidth(expandedWidth)
+                    .height(wheelDiameter)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                // Bottom-left Rolling Wheel Toggle Button
+                Surface(
+                    onClick = { isExpanded = !isExpanded },
+                    shape = CircleShape,
+                    color = if (isExpanded) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .semantics {
+                            contentDescription = if (isExpanded) {
+                                "Close navigation bar"
+                            } else {
+                                "Open navigation bar"
+                            }
+                        }
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(21.dp)
-                    )
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                        ),
-                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        DestinyNavWheelGraphic(
+                            rotationDegrees = wheelRotation,
+                            rimColor = MaterialTheme.colorScheme.primary,
+                            hubAccentColor = Color(0xFFFE1256)
+                        )
+                    }
+                }
+
+                // 4 Navigation Items unrolling smoothly from left to right
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp, end = 2.dp)
+                        .graphicsLayer {
+                            alpha = revealFraction.coerceIn(0f, 1f)
+                            translationX = (1f - revealFraction) * -28.dp.toPx()
+                        },
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items.forEachIndexed { idx, (label, icons, onClick) ->
+                        val isSelected = idx == selectedIndex
+                        val icon = if (isSelected) icons.second else icons.first
+                        Surface(
+                            onClick = {
+                                if (isExpanded) {
+                                    onClick()
+                                }
+                            },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                Color.Transparent
+                            },
+                            border = if (isSelected) {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+                            } else {
+                                null
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 46.dp)
+                                .semantics {
+                                    contentDescription = label
+                                    selected = isSelected
+                                }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 5.dp, horizontal = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = label,
+                                    tint = if (isSelected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.5.sp,
+                                        lineHeight = 11.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -597,15 +754,16 @@ fun DestinyBottomNav(
 
 @Preview(showBackground = true)
 @Composable
-private fun DestinyBottomNavLightPreview() {
+private fun DestinyBottomNavCollapsedPreview() {
     DestinyTheme(darkTheme = false) {
         Box(modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(vertical = 8.dp)) {
             DestinyBottomNav(
-                selectedIndex = 3,
+                selectedIndex = 0,
                 onHomeClick = {},
                 onGroupChatClick = {},
                 onAddExpensesClick = {},
-                onStartJourneyClick = {}
+                onStartJourneyClick = {},
+                initialExpanded = false
             )
         }
     }
@@ -613,15 +771,16 @@ private fun DestinyBottomNavLightPreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun DestinyBottomNavDarkPreview() {
+private fun DestinyBottomNavExpandedDarkPreview() {
     DestinyTheme(darkTheme = true) {
         Box(modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(vertical = 8.dp)) {
             DestinyBottomNav(
-                selectedIndex = 3,
+                selectedIndex = 2,
                 onHomeClick = {},
                 onGroupChatClick = {},
                 onAddExpensesClick = {},
-                onStartJourneyClick = {}
+                onStartJourneyClick = {},
+                initialExpanded = true
             )
         }
     }

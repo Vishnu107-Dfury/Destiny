@@ -323,6 +323,21 @@ fun PopularDestinationCardsCarousel(
     if (destinations.isEmpty()) return
     val pagerState = rememberPagerState(pageCount = { destinations.size })
 
+    LaunchedEffect(pagerState, destinations.size) {
+        if (destinations.size > 1) {
+            while (true) {
+                kotlinx.coroutines.delay(3800L)
+                if (!pagerState.isScrollInProgress) {
+                    val nextPage = (pagerState.currentPage + 1) % destinations.size
+                    pagerState.animateScrollToPage(
+                        page = nextPage,
+                        animationSpec = tween(durationMillis = 650)
+                    )
+                }
+            }
+        }
+    }
+
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = "Popular Destinations",
@@ -615,6 +630,22 @@ fun DestinationCarousel(
     if (items.isEmpty()) return
     val pagerState = rememberPagerState(pageCount = { items.size })
     val pagerContext = LocalContext.current
+
+    // Live auto-advance movement for the Hero Carousel (pauses whenever the user is dragging/swiping)
+    LaunchedEffect(pagerState, items.size) {
+        if (items.size > 1) {
+            while (true) {
+                kotlinx.coroutines.delay(3500L)
+                if (!pagerState.isScrollInProgress) {
+                    val nextPage = (pagerState.currentPage + 1) % items.size
+                    pagerState.animateScrollToPage(
+                        page = nextPage,
+                        animationSpec = tween(durationMillis = 650)
+                    )
+                }
+            }
+        }
+    }
 
     // Eagerly preload all carousel images into Coil disk/memory cache for instant swiping
     LaunchedEffect(items, destination) {

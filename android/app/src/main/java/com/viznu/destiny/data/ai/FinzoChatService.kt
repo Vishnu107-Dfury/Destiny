@@ -156,7 +156,14 @@ object FinzoChatService {
             val candidate = match.groupValues[1]
                 .replace(Regex("\\s+(for|in|with|next|this)\\b.*$", RegexOption.IGNORE_CASE), "")
                 .trim()
-            if (candidate.length in 3..40) return candidate.replaceFirstChar { it.uppercase() }
+            if (candidate.length in 3..40) {
+                if (com.viznu.destiny.data.remote.PlaceGeocodingService.containsForeignPlaceKeyword(candidate) &&
+                    com.viznu.destiny.domain.model.IndiaDestinationsCatalog.findByNameOrAlias(candidate) == null
+                ) {
+                    return null
+                }
+                return candidate.replaceFirstChar { it.uppercase() }
+            }
         }
         return null
     }

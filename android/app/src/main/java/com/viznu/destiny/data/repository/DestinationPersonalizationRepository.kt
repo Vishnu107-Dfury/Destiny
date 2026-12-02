@@ -200,7 +200,7 @@ class DestinationPersonalizationRepository(private val context: Context) {
         forceRefresh: Boolean = false
     ): DestinationPersonalizationBundle = withContext(Dispatchers.IO) {
         val cleanDest = destination.trim()
-        val cacheKey = "cache_${cleanDest.lowercase()}_${interests.joinToString("_") { it.name }}"
+        val cacheKey = "cache_in_v2_${cleanDest.lowercase()}_${interests.joinToString("_") { it.name }}"
         if (!forceRefresh) {
             loadCachedBundle(cacheKey)?.let { cached ->
                 if (System.currentTimeMillis() - cached.fetchedAtMillis < 30 * 60 * 1000L) {
@@ -209,8 +209,27 @@ class DestinationPersonalizationRepository(private val context: Context) {
             }
         }
 
-        val resolvedPlace = PlaceGeocodingService.getCachedPlace(cleanDest)
+        val resolvedPlace = PlaceGeocodingService.getCachedPlace(cleanDest)?.takeIf { PlaceGeocodingService.isIndianPlace(it) }
             ?: withTimeoutOrNull(2500L) { PlaceGeocodingService.validatePlace(cleanDest) }
+        val catalogFallback = IndiaDestinationsCatalog.findByNameOrAlias(cleanDest)
+        if (resolvedPlace == null && catalogFallback == null && PlaceGeocodingService.containsForeignPlaceKeyword(cleanDest)) {
+            return@withContext DestinationPersonalizationBundle(
+                destination = cleanDest,
+                summary = "DESTINY focuses exclusively on travel destinations inside India.",
+                weather = null,
+                carousel = emptyList(),
+                food = emptyList(),
+                places = emptyList(),
+                shopping = emptyList(),
+                updates = emptyList(),
+                miniItinerary = emptyList(),
+                travelTips = listOf(
+                    TravelTip("India Only", "Please search or pick a destination within India such as Jaipur, Munnar, Goa, Ooty, or Ladakh.")
+                ),
+                isAiLive = false,
+                statusNotice = "\"$cleanDest\" is outside India. Select a destination inside India to view places, photos, and weather."
+            )
+        }
         val cityHint = resolvedPlace?.city?.takeIf { it.isNotBlank() }
             ?: cleanDest.substringAfter(",", "").trim().takeIf { it.isNotBlank() }
             ?: ""
@@ -355,6 +374,9 @@ class DestinationPersonalizationRepository(private val context: Context) {
     )
 
     private fun isCompatibleWithCity(itemName: String, itemLocation: String, cityHint: String): Boolean {
+        if (PlaceGeocodingService.containsForeignPlaceKeyword("$itemName $itemLocation")) {
+            return false
+        }
         if (cityHint.isBlank()) return true
         val cityLower = cityHint.lowercase()
         val combined = "$itemName $itemLocation".lowercase()

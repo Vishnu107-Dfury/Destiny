@@ -17,6 +17,8 @@ val DestinySignatureFontFamily = FontFamily(
 // Clean, well-spaced sans-serif with crisp weights and breathable kerning across all Android devices
 val OutfitFontFamily = FontFamily.SansSerif
 val PlusJakartaFontFamily = FontFamily.SansSerif
+// Editorial classic serif reserved for the "Smart India Travel Companion" quote under the Destiny wordmark
+val DestinyTaglineFontFamily = FontFamily.Serif
 
 val Typography = Typography(
     displayLarge = TextStyle(

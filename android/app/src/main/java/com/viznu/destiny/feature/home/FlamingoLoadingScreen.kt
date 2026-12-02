@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,7 @@ import com.viznu.destiny.ui.components.DestinyBirdLogo
 import com.viznu.destiny.ui.components.FinzoMascot
 import com.viznu.destiny.ui.components.FinzoMood
 import com.viznu.destiny.ui.theme.DestinySignatureFontFamily
+import com.viznu.destiny.ui.theme.DestinyTaglineFontFamily
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
@@ -194,7 +196,11 @@ fun FlamingoLoadingScreen(
             )
             Text(
                 text = "DESTINY • Smart India Travel Companion",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = DestinyTaglineFontFamily,
+                    fontStyle = FontStyle.Italic,
+                    letterSpacing = 0.8.sp
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -447,10 +453,13 @@ fun AppLaunchSplashScreen(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "SMART INDIA TRAVEL COMPANION",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        letterSpacing = 1.6.sp,
-                        fontWeight = FontWeight.SemiBold
+                    text = "Smart India Travel Companion",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = DestinyTaglineFontFamily,
+                        fontStyle = FontStyle.Italic,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        letterSpacing = 0.9.sp
                     ),
                     color = Color(0xFFA7F3D0)
                 )

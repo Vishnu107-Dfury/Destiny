@@ -1,5 +1,6 @@
 package com.viznu.destiny
 
+import com.viznu.destiny.data.remote.PlaceGeocodingService
 import com.viznu.destiny.data.remote.PublicTravelAdvisorService
 import com.viznu.destiny.domain.model.Expense
 import com.viznu.destiny.domain.model.ExpenseCategory
@@ -134,5 +135,20 @@ class FeatureEnhancement02Test {
         assertEquals("DST-AB12CD", extractDestinyInviteCode("https://destiny.app/join/DST-AB12CD?ref=qr"))
         assertEquals("DST-99XY11", extractDestinyInviteCode("destiny://open?code=dst-99xy11&src=share"))
         assertEquals("DST-1234AB", extractDestinyInviteCode("  dst-1234ab  "))
+    }
+
+    @Test
+    fun test13_indiaOnlyBoundsAndForeignKeywordFiltering() {
+        // Chennai & Leh inside India
+        assertTrue(PlaceGeocodingService.isInsideIndiaBounds(13.0827, 80.2707))
+        assertTrue(PlaceGeocodingService.isInsideIndiaBounds(34.1526, 77.5771))
+        // London, Paris, Singapore outside India
+        assertFalse(PlaceGeocodingService.isInsideIndiaBounds(51.5074, -0.1278))
+        assertFalse(PlaceGeocodingService.isInsideIndiaBounds(48.8566, 2.3522))
+        assertFalse(PlaceGeocodingService.isInsideIndiaBounds(1.3521, 103.8198))
+
+        assertTrue(PlaceGeocodingService.containsForeignPlaceKeyword("Eiffel Tower, Paris, France"))
+        assertTrue(PlaceGeocodingService.containsForeignPlaceKeyword("Marina Bay Sands Singapore"))
+        assertFalse(PlaceGeocodingService.containsForeignPlaceKeyword("Marina Beach, Chennai, Tamil Nadu, India"))
     }
 }

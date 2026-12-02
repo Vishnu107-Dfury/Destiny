@@ -28,7 +28,42 @@ object PlaceGeocodingService {
     private const val USER_AGENT = "DestinyTravelApp/1.0 (Android)"
     private val placeCache = ConcurrentHashMap<String, ValidatedPlace>()
 
+    private val NON_INDIA_PLACE_KEYWORDS = listOf(
+        "united states", "usa", "u.s.", "united kingdom", "england", "london", "scotland", "ireland",
+        "france", "paris", "germany", "berlin", "italy", "rome", "venice", "spain", "madrid", "barcelona",
+        "switzerland", "zurich", "geneva", "austria", "vienna", "netherlands", "amsterdam", "belgium",
+        "dubai", "abu dhabi", "uae", "united arab emirates", "saudi arabia", "qatar", "doha", "oman",
+        "singapore", "thailand", "bangkok", "phuket", "pattaya", "bali", "indonesia", "malaysia", "kuala lumpur",
+        "vietnam", "hanoi", "japan", "tokyo", "kyoto", "south korea", "seoul", "china", "beijing", "hong kong",
+        "australia", "sydney", "melbourne", "new zealand", "canada", "toronto", "vancouver", "mexico",
+        "brazil", "egypt", "cairo", "turkey", "istanbul", "russia", "moscow", "nepal", "kathmandu",
+        "bhutan", "sri lanka", "colombo", "maldives", "pakistan", "karachi", "lahore", "bangladesh", "dhaka"
+    )
+
+    fun isInsideIndiaBounds(lat: Double, lon: Double): Boolean =
+        lat in 6.4..37.6 && lon in 68.0..97.5
+
+    fun containsForeignPlaceKeyword(text: String): Boolean {
+        val lower = text.trim().lowercase()
+        if (lower.isBlank()) return false
+        return NON_INDIA_PLACE_KEYWORDS.any { kw ->
+            Regex("\\b${Regex.escape(kw)}\\b").containsMatchIn(lower)
+        }
+    }
+
+    fun isIndianPlace(place: ValidatedPlace): Boolean {
+        if (!isInsideIndiaBounds(place.lat, place.lon)) return false
+        if (place.country.isNotBlank() &&
+            !place.country.contains("india", ignoreCase = true) &&
+            !place.country.equals("IN", ignoreCase = true)
+        ) {
+            return false
+        }
+        return !containsForeignPlaceKeyword(place.country)
+    }
+
     fun cachePlace(place: ValidatedPlace) {
+        if (!isIndianPlace(place)) return
         placeCache[place.shortName.trim().lowercase()] = place
         placeCache[place.destinationLabel().trim().lowercase()] = place
         placeCache[place.displayName.trim().lowercase()] = place
@@ -214,7 +249,7 @@ object PlaceGeocodingService {
         for (kw in keywords) {
             if (collected.size >= limit) break
             val qBounded = URLEncoder.encode(kw, "UTF-8")
-            val boundedUrl = "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=10&bounded=1&viewbox=$left,$top,$right,$bottom&q=$qBounded"
+            val boundedUrl = "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=in&limit=10&bounded=1&viewbox=$left,$top,$right,$bottom&q=$qBounded"
             val cityUrl = if (cityHint.isNotBlank()) {
                 val qCity = URLEncoder.encode("$kw in $cityHint", "UTF-8")
                 "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=in&limit=10&q=$qCity"
@@ -265,15 +300,19 @@ object PlaceGeocodingService {
     suspend fun searchPlaces(query: String): List<ValidatedPlace> = withContext(Dispatchers.IO) {
         val clean = query.trim()
         if (!InputValidator.isPlausibleDestinationQuery(clean)) return@withContext emptyList()
+        if (containsForeignPlaceKeyword(clean) && IndiaDestinationsCatalog.findByNameOrAlias(clean) == null) {
+            return@withContext emptyList()
+        }
 
-        val remote = queryNominatim(clean, limit = 6)
+        val remote = queryNominatim(clean, limit = 6).filter { isIndianPlace(it) }
         if (remote.isNotEmpty()) return@withContext remote
 
-        // Offline fallback ONLY for known real destinations in IndiaDestinationsCatalog
+        // Offline fallback ONLY for known real destinations inside IndiaDestinationsCatalog
         IndiaDestinationsCatalog.allDestinations
             .filter {
-                it.name.contains(clean, ignoreCase = true) ||
-                    it.state.contains(clean, ignoreCase = true)
+                it.country.equals("India", ignoreCase = true) &&
+                    (it.name.contains(clean, ignoreCase = true) ||
+                        it.state.contains(clean, ignoreCase = true))
             }
             .take(5)
             .map {
@@ -289,14 +328,17 @@ object PlaceGeocodingService {
     }
 
     /**
-     * Strictly validates a place. Random alphabets or unrecognized words return null.
+     * Strictly validates an India-only place. Foreign locations or unrecognized words return null.
      */
     suspend fun validatePlace(query: String): ValidatedPlace? = withContext(Dispatchers.IO) {
         val clean = query.trim()
         if (!InputValidator.isPlausibleDestinationQuery(clean)) return@withContext null
+        if (containsForeignPlaceKeyword(clean) && IndiaDestinationsCatalog.findByNameOrAlias(clean) == null) {
+            return@withContext null
+        }
 
-        val results = queryNominatim(clean, limit = 3)
-            .filter { it.country.isBlank() || it.country.contains("india", ignoreCase = true) }
+        val results = queryNominatim(clean, limit = 5)
+            .filter { isIndianPlace(it) }
         val best = results.firstOrNull { place ->
             val shortLower = place.shortName.lowercase()
             val dispLower = place.displayName.lowercase()

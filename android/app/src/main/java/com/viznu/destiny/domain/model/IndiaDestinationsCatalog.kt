@@ -14,8 +14,7 @@ data class IndiaDestination(
 )
 
 /**
- * Structured, expandable Destination Database starting with 100 iconic Indian destinations
- * across 12 regions. Supports international expansion via country/state fields.
+ * Curated India-only Destination Database featuring 100 iconic destinations across 12 regions in India.
  */
 object IndiaDestinationsCatalog {
 
@@ -106,7 +105,7 @@ object IndiaDestinationsCatalog {
 
         // 3. KARNATAKA (21-30)
         IndiaDestination("in_coorg", "Coorg", "Karnataka", "India", 12.3375, 75.8069,
-            "Scotland of India, rich in aromatic coffee estates, misty hills, and Kodava culture.",
+            "Verdant Western Ghats hill region rich in aromatic coffee estates, misty peaks, and Kodava culture.",
             listOf("Abbey Falls", "Raja's Seat", "Dubare Elephant Camp", "Talacauvery", "Namdroling Monastery"),
             "Hill Station", listOf("kodagu", "madikeri")),
         IndiaDestination("in_chikmagalur", "Chikmagalur", "Karnataka", "India", 13.3161, 75.7720,
@@ -262,7 +261,7 @@ object IndiaDestinationsCatalog {
             listOf("Dhikala Zone", "Bijrani Safari Zone", "Garjiya Devi Temple", "Corbett Falls", "Kosi River"),
             "Wildlife", listOf("corbett", "ramnagar")),
         IndiaDestination("in_chopta", "Chopta", "Uttarakhand", "India", 30.4867, 79.2063,
-            "Mini Switzerland of Uttarakhand and base for the Tungnath-Chandrashila summit trek.",
+            "Scenic alpine meadows of Uttarakhand and base for the Tungnath-Chandrashila summit trek.",
             listOf("Tungnath Temple", "Chandrashila Peak", "Deoria Tal", "Kanchula Korak Musk Deer Sanctuary", "Ukhimath"),
             "Adventure"),
         IndiaDestination("in_dehradun", "Dehradun", "Uttarakhand", "India", 30.3165, 78.0322,
@@ -360,7 +359,7 @@ object IndiaDestinationsCatalog {
             listOf("Tsomgo Lake", "Rumtek Monastery", "MG Marg Gangtok", "Nathula Pass", "Ban Jhakri Falls"),
             "Hill Station"),
         IndiaDestination("in_shillong", "Shillong", "Meghalaya", "India", 25.5788, 91.8933,
-            "Scotland of the East celebrated for Umiam Lake, pine hills, and live music culture.",
+            "Cloud-wrapped Khasi Hills capital celebrated for Umiam Lake, pine ridges, and live music culture.",
             listOf("Umiam Lake", "Elephant Falls", "Shillong Peak", "Laitlum Canyons", "Ward's Lake"),
             "Hill Station"),
         IndiaDestination("in_cherrapunji", "Cherrapunji", "Meghalaya", "India", 25.2702, 91.7323,

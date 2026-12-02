@@ -85,7 +85,6 @@ import com.viznu.destiny.R
 import com.viznu.destiny.data.auth.AuthService
 import com.viznu.destiny.permissions.DestinyMediaActionRow
 import com.viznu.destiny.permissions.DestinyMediaAttachments
-import com.viznu.destiny.permissions.DestinyNotificationHelper
 import com.viznu.destiny.permissions.DestinyPermissionType
 import com.viznu.destiny.permissions.PermissionDenialState
 import com.viznu.destiny.permissions.PermissionManager
@@ -218,23 +217,6 @@ fun SettingsScreen(
             }
         },
         onOpenNotificationSettings = { PermissionManager.openNotificationSettings(context) },
-        onSendTestTripNotification = {
-            DestinyNotificationHelper.showTripUpdateNotification(
-                context = context,
-                title = "Destiny Trip Update",
-                message = "Your trip reminders and live destination alerts are active!",
-                bypassPreferenceCheck = true
-            )
-        },
-        onSendTestChatNotification = {
-            DestinyNotificationHelper.showChatNotification(
-                context = context,
-                senderName = "Trip Crew",
-                tripName = "Destiny Group Chat",
-                messageText = "Hey! Meet at the main viewpoint in 15 mins.",
-                bypassPreferenceCheck = true
-            )
-        },
         onCategoryChanged = { trips, journey, chat, expenses, muteSafety, tips ->
             permissionsViewModel.setNotificationCategory(
                 tripsReminders = trips,
@@ -348,8 +330,6 @@ private fun SettingsScreenContent(
     onEnableCameraInApp: () -> Unit = {},
     onToggleNotifications: (Boolean) -> Unit,
     onOpenNotificationSettings: () -> Unit,
-    onSendTestTripNotification: () -> Unit = {},
-    onSendTestChatNotification: () -> Unit = {},
     onCategoryChanged: (
         tripsReminders: Boolean?,
         journeyMap: Boolean?,
@@ -706,33 +686,6 @@ private fun SettingsScreenContent(
                                 stateOff = stateOff,
                                 onCheckedChange = { onCategoryChanged(null, null, null, null, null, it) }
                             )
-                            PreferenceDivider()
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                OutlinedButton(
-                                    onClick = onSendTestTripNotification,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 48.dp),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text("Test Trip Alert", fontSize = 13.sp, maxLines = 1)
-                                }
-                                OutlinedButton(
-                                    onClick = onSendTestChatNotification,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 48.dp),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text("Test Chat Alert", fontSize = 13.sp, maxLines = 1)
-                                }
-                            }
                         }
 
                         SettingsSection.MANAGE_PRIVACY -> {

@@ -2,6 +2,7 @@ package com.viznu.destiny.permissions
 
 import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -19,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -366,10 +368,58 @@ fun rememberDestinyPhotoController(
     }
 
     fun launchSystemCamera() {
-        val (file, uri) = GalleryPicker.createTempCameraFile(context)
-        tempCameraFile = file
-        tempCameraUri = uri
-        takePictureLauncher.launch(uri)
+        runCatching {
+            val (file, uri) = GalleryPicker.createTempCameraFile(context)
+            tempCameraFile = file
+            tempCameraUri = uri
+            takePictureLauncher.launch(uri)
+        }.onFailure {
+            GalleryPicker.deleteTempFile(tempCameraFile)
+            tempCameraFile = null
+            tempCameraUri = null
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        scope.launch {
+            permissionManager.privacyPreferences.markPermissionRequested(DestinyPermissionType.CAMERA)
+            permissionManager.refreshPermissions()
+            currentPrefs = permissionManager.uiState.value
+            if (granted) {
+                activeSheetAction = null
+                launchSystemCamera()
+            } else {
+                denialStateForSheet = permissionManager.getDenialState(
+                    context,
+                    DestinyPermissionType.CAMERA
+                )
+                activeSheetAction = PendingMediaAction.CAMERA
+            }
+        }
+    }
+
+    fun hasCameraPermission(): Boolean =
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+
+    fun ensureCameraThenLaunch() {
+        if (hasCameraPermission()) {
+            activeSheetAction = null
+            launchSystemCamera()
+        } else {
+            val state = permissionManager.getDenialState(context, DestinyPermissionType.CAMERA)
+            if (state == PermissionDenialState.PERMANENTLY_DENIED) {
+                denialStateForSheet = state
+                activeSheetAction = PendingMediaAction.CAMERA
+            } else {
+                activeSheetAction = null
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        }
     }
 
     fun launchGalleryAfterExplanation() {
@@ -397,8 +447,7 @@ fun rememberDestinyPhotoController(
             onDismiss = { activeSheetAction = null },
             onProceed = {
                 if (pending == PendingMediaAction.CAMERA) {
-                    activeSheetAction = null
-                    launchSystemCamera()
+                    ensureCameraThenLaunch()
                 } else {
                     launchGalleryAfterExplanation()
                 }
@@ -417,8 +466,15 @@ fun rememberDestinyPhotoController(
                 permissionManager.refreshPermissions()
                 val latest = permissionManager.uiState.value
                 if (latest.preferences.cameraPhotosEnabled) {
-                    denialStateForSheet = PermissionDenialState.NOT_REQUESTED
-                    activeSheetAction = PendingMediaAction.CAMERA
+                    if (hasCameraPermission()) {
+                        launchSystemCamera()
+                    } else {
+                        denialStateForSheet = permissionManager.getDenialState(
+                            context,
+                            DestinyPermissionType.CAMERA
+                        )
+                        activeSheetAction = PendingMediaAction.CAMERA
+                    }
                 }
             },
             requestChooseGallery = {
@@ -437,7 +493,7 @@ fun rememberDestinyPhotoController(
                 permissionManager.refreshPermissions()
                 val latest = permissionManager.uiState.value
                 if (latest.preferences.cameraPhotosEnabled) {
-                    launchSystemCamera()
+                    ensureCameraThenLaunch()
                 }
             },
             requestChooseGalleryDirect = {

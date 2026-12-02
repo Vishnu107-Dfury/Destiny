@@ -39,16 +39,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.viznu.destiny.domain.model.Expense
 import com.viznu.destiny.domain.model.ExpenseCategory
 import com.viznu.destiny.domain.model.SplitMode
 import com.viznu.destiny.domain.usecase.CalculateSplitUseCase
 import com.viznu.destiny.domain.validation.InputValidator
+import com.viznu.destiny.permissions.DestinyMediaActionRow
+import com.viznu.destiny.permissions.DestinyMediaAttachments
+import com.viznu.destiny.permissions.PermissionManager
+import com.viznu.destiny.permissions.PermissionsViewModel
+import com.viznu.destiny.permissions.rememberDestinyPhotoController
 import com.viznu.destiny.ui.components.DestinyCard
 import com.viznu.destiny.ui.components.DestinyPrimaryButton
 import com.viznu.destiny.ui.components.DestinyTopAppBar
@@ -67,14 +77,21 @@ fun AddExpenseScreen(
     currentUserId: String = com.viznu.destiny.data.auth.AuthService.currentUser?.uid ?: "local_user",
     onBackClick: () -> Unit,
     onExpenseSaved: (Expense) -> Unit,
+    permissionsViewModel: PermissionsViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val permUiState by permissionsViewModel.uiState.collectAsState()
     var title by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(ExpenseCategory.FOOD) }
     var paidById by remember { mutableStateOf(currentUserId) }
     var selectedSplitMode by remember { mutableStateOf(SplitMode.EQUAL) }
     var selectedParticipants by remember { mutableStateOf(members.keys.toSet()) }
+    var receiptPhotoUri by remember { mutableStateOf<String?>(null) }
+    val receiptPhotoController = rememberDestinyPhotoController(storageFolder = "receipts") { savedUri ->
+        receiptPhotoUri = savedUri
+    }
 
     var validationError by remember { mutableStateOf<String?>(null) }
 
@@ -329,7 +346,38 @@ fun AddExpenseScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            DestinyCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Receipt Photo (Optional)",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (!receiptPhotoUri.isNullOrBlank()) {
+                        AsyncImage(
+                            model = receiptPhotoUri,
+                            contentDescription = "Receipt preview",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                        )
+                    }
+                    DestinyMediaActionRow(
+                        cameraPhotosEnabled = permUiState.preferences.cameraPhotosEnabled,
+                        photoAccessRevokedInPhone = receiptPhotoController.isPhotoAccessRevoked(),
+                        onTakePhotoClick = { receiptPhotoController.requestTakePhoto() },
+                        onChoosePhotoClick = { receiptPhotoController.requestChooseGallery() },
+                        onEnableInAppSettings = { permissionsViewModel.setCameraPhotosEnabled(true) },
+                        onOpenPhoneSettings = { PermissionManager.openAppDetailsSettings(context) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             if (validationError != null) {
                 Text(
@@ -368,6 +416,9 @@ fun AddExpenseScreen(
                         participantIds = selectedParticipants.toList(),
                         shares = splitResult?.shares ?: emptyMap()
                     )
+                    if (!receiptPhotoUri.isNullOrBlank()) {
+                        DestinyMediaAttachments.setSinglePhoto(context, "expense_${finalExpense.id}", receiptPhotoUri)
+                    }
                     onExpenseSaved(finalExpense)
                 }
             )

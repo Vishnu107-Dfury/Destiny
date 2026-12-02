@@ -58,8 +58,11 @@ import com.viznu.destiny.feature.home.HomeScreen
 import com.viznu.destiny.ui.components.FinzoMascot
 import com.viznu.destiny.ui.components.FinzoMood
 import com.viznu.destiny.feature.onboarding.OnboardingScreen
+import com.viznu.destiny.feature.permissions.PermissionsFlowScreen
 import com.viznu.destiny.feature.planner.BudgetAdvisorScreen
 import com.viznu.destiny.feature.planner.ItineraryScreen
+import com.viznu.destiny.feature.settings.SettingsScreen
+import com.viznu.destiny.permissions.PermissionsViewModel
 import com.viznu.destiny.feature.sos.EmergencySosScreen
 import com.viznu.destiny.feature.todo.TodoListScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -142,6 +145,13 @@ sealed class Screen(val route: String) {
     data object EmergencySos : Screen("emergency_sos")
     data object BillsRecords : Screen("bills_records")
     data object ExploreIndia : Screen("explore_india")
+
+    // Permissions, Privacy, and Settings
+    data object PermissionsRoute : Screen("permissions?step={step}") {
+        fun createRoute(step: String = "flow"): String =
+            "permissions?step=${android.net.Uri.encode(step)}"
+    }
+    data object Settings : Screen("settings")
 }
 
 @Composable
@@ -152,6 +162,8 @@ fun DestinyNavHost(
     val repository = remember { DestinyRepositoryImpl.Instance }
     val scope = rememberCoroutineScope()
     val personalizationViewModel: DestinationPersonalizationViewModel = viewModel()
+    val permissionsViewModel: PermissionsViewModel = viewModel()
+    val permissionsUiState by permissionsViewModel.uiState.collectAsState()
 
     val trips by repository.getTrips().collectAsState(initial = emptyList())
     val activeTrip = trips.firstOrNull()
@@ -241,11 +253,23 @@ fun DestinyNavHost(
             modifier = Modifier.fillMaxSize()
         ) {
         composable(Screen.Launch.route) {
-            val loggedIn = remember { com.viznu.destiny.data.auth.AuthService.currentUser != null }
+            val currentUid = com.viznu.destiny.data.auth.AuthService.currentUser?.uid
+            val loggedIn = remember { currentUid != null }
+            androidx.compose.runtime.LaunchedEffect(currentUid) {
+                permissionsViewModel.refresh(currentUid)
+            }
             AppLaunchSplashScreen(
                 isLoggedIn = loggedIn,
                 onFinished = { signedIn ->
-                    val target = if (signedIn) Screen.Home.route else Screen.Auth.route
+                    val target = when {
+                        !signedIn && !permissionsUiState.preferences.hasSeenOnboarding -> Screen.Onboarding.route
+                        !signedIn -> Screen.Auth.route
+                        !permissionsUiState.isPrivacyCompletedForCurrentUser ||
+                            (!permissionsUiState.notificationPermissionGranted && !permissionsUiState.preferences.notificationOnboardingDecided) ||
+                            (!permissionsUiState.hasLocationPermission && !permissionsUiState.preferences.locationOnboardingDecided) ->
+                            Screen.PermissionsRoute.createRoute("flow")
+                        else -> Screen.Home.route
+                    }
                     navController.navigate(target) {
                         popUpTo(Screen.Launch.route) { inclusive = true }
                     }
@@ -256,6 +280,7 @@ fun DestinyNavHost(
         composable(Screen.Onboarding.route) {
             OnboardingScreen(
                 onFinish = {
+                    permissionsViewModel.markOnboardingSeen()
                     navController.navigate(Screen.Auth.route) {
                         popUpTo(Screen.Onboarding.route) { inclusive = true }
                     }
@@ -264,7 +289,6 @@ fun DestinyNavHost(
         }
 
         composable(Screen.Auth.route) { backStackEntry ->
-            val authCtx = androidx.compose.ui.platform.LocalContext.current
             val registeredEmail = backStackEntry.savedStateHandle.get<String>("registered_email").orEmpty()
             val statusMsg = if (registeredEmail.isNotBlank()) {
                 "Account saved in Firebase! Sign in with your email and password."
@@ -274,10 +298,8 @@ fun DestinyNavHost(
             AuthScreen(
                 onAuthSuccess = {
                     personalizationViewModel.clearPersonalization()
-                    val hasLang = authCtx.getSharedPreferences("destiny_prefs", android.content.Context.MODE_PRIVATE)
-                        .getBoolean("has_selected_language", false)
-                    val target = if (hasLang) Screen.Home.route else Screen.LanguageSelection.route
-                    navController.navigate(target) {
+                    permissionsViewModel.refresh(com.viznu.destiny.data.auth.AuthService.currentUser?.uid)
+                    navController.navigate(Screen.PermissionsRoute.createRoute("flow")) {
                         popUpTo(Screen.Auth.route) { inclusive = true }
                     }
                 },
@@ -286,6 +308,51 @@ fun DestinyNavHost(
                 },
                 prefillEmail = registeredEmail,
                 initialStatusMessage = statusMsg
+            )
+        }
+
+        composable(
+            route = Screen.PermissionsRoute.route,
+            arguments = listOf(
+                navArgument("step") {
+                    type = NavType.StringType
+                    defaultValue = "flow"
+                }
+            )
+        ) { backStackEntry ->
+            val stepArg = backStackEntry.arguments?.getString("step") ?: "flow"
+            val permCtx = androidx.compose.ui.platform.LocalContext.current
+            PermissionsFlowScreen(
+                permissionsViewModel = permissionsViewModel,
+                initialStep = stepArg,
+                onFinished = {
+                    if (stepArg.equals("privacy", ignoreCase = true)) {
+                        navController.popBackStack()
+                    } else {
+                        val hasLang = permCtx.getSharedPreferences("destiny_prefs", android.content.Context.MODE_PRIVATE)
+                            .getBoolean("has_selected_language", false)
+                        val nextDest = if (hasLang) Screen.Home.route else Screen.LanguageSelection.route
+                        navController.navigate(nextDest) {
+                            popUpTo(Screen.PermissionsRoute.route) { inclusive = true }
+                        }
+                    }
+                }
+            )
+        }
+
+        composable(Screen.Settings.route) {
+            SettingsScreen(
+                permissionsViewModel = permissionsViewModel,
+                onOpenPrivacyAndSecurity = {
+                    navController.navigate(Screen.PermissionsRoute.createRoute("privacy"))
+                },
+                onSignedOut = {
+                    personalizationViewModel.clearPersonalization()
+                    navController.navigate(Screen.Auth.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onBackClick = { navController.popBackStack() }
             )
         }
 
@@ -554,7 +621,9 @@ fun DestinyNavHost(
                 onOpenGroupChat = { navController.navigate(Screen.GroupChat.route) },
                 checkpoints = checkpoints,
                 onOpenCheckpointsClick = { navController.navigate(Screen.Checkpoints.route) },
+                onOpenSettingsClick = { navController.navigate(Screen.Settings.route) },
                 personalizationViewModel = personalizationViewModel,
+                permissionsViewModel = permissionsViewModel,
                 onApplyFinzoUpdate = { action -> handleFinzoUpdate(action) }
             )
         }
@@ -872,6 +941,8 @@ fun DestinyNavHost(
         if (currentRoute != Screen.Launch.route &&
             currentRoute != Screen.Onboarding.route &&
             currentRoute != Screen.Auth.route &&
+            currentRoute != Screen.PermissionsRoute.route &&
+            currentRoute != Screen.Settings.route &&
             currentRoute != Screen.LanguageSelection.route &&
             currentRoute != Screen.Loading.route
         ) {

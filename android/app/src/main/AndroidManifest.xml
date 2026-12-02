@@ -9,6 +9,9 @@
     <!-- Permissions for Bills Camera (SOS uses system ACTION_DIAL / ACTION_SENDTO, no risky CALL/SMS permissions) -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
 
     <!-- Permissions for Live Journey Tracking (Opt-In) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

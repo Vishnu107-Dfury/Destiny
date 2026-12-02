@@ -57,6 +57,12 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.firestore
 import com.google.firebase.storage.storage
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.viznu.destiny.permissions.DestinyMediaActionRow
+import com.viznu.destiny.permissions.PermissionManager
+import com.viznu.destiny.permissions.PermissionsViewModel
+import com.viznu.destiny.permissions.rememberDestinyPhotoController
 import com.viznu.destiny.ui.components.DestinyCard
 import com.viznu.destiny.ui.components.DestinyPrimaryButton
 import com.viznu.destiny.ui.components.DestinyTopAppBar
@@ -82,16 +88,17 @@ data class BillRecord(
 fun BillsRecordsScreen(
     activeTripName: String,
     onBackClick: () -> Unit,
+    permissionsViewModel: PermissionsViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val bills = remember { mutableStateListOf<BillRecord>().apply { addAll(loadBills(context)) } }
+    val permissionUiState by permissionsViewModel.uiState.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var capturedUri by remember { mutableStateOf<Uri?>(null) }
-    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
     var previewBill by remember { mutableStateOf<BillRecord?>(null) }
     var showAddForm by remember { mutableStateOf(false) }
 
@@ -101,26 +108,10 @@ fun BillsRecordsScreen(
     var shopInput by remember { mutableStateOf("") }
     var notesInput by remember { mutableStateOf("") }
 
-    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        if (success && tempCameraUri != null) {
-            capturedUri = tempCameraUri
-            showAddForm = true
-        }
-    }
-
-    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            capturedUri = uri
-            showAddForm = true
-        }
-    }
-
-    fun launchCamera() {
-        val dir = File(context.cacheDir, "bills").apply { mkdirs() }
-        val file = File(dir, "bill_${System.currentTimeMillis()}.jpg")
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        tempCameraUri = uri
-        cameraLauncher.launch(uri)
+    // Explains access via ModalBottomSheet, saves to internal app storage, & cleans temp camera files
+    val billPhotoController = rememberDestinyPhotoController(storageFolder = "bills") { savedUriString ->
+        capturedUri = Uri.parse(savedUriString)
+        showAddForm = true
     }
 
     val categories = listOf("All", "Transportation", "Accommodation", "Food", "Shopping", "Attractions", "Fuel", "Other")
@@ -143,40 +134,15 @@ fun BillsRecordsScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Capture / Gallery Buttons
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFA78BFA))
-                        .clickable { launchCamera() }
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color(0xFF0A0012), modifier = Modifier.size(18.dp))
-                        Text("Capture Bill", style = MaterialTheme.typography.labelLarge, color = Color(0xFF0A0012))
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF18181F))
-                        .border(1.dp, Color(0xFF27272A), RoundedCornerShape(12.dp))
-                        .clickable {
-                            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color(0xFFA78BFA), modifier = Modifier.size(18.dp))
-                        Text("From Gallery", style = MaterialTheme.typography.labelLarge, color = Color(0xFFFAFAFA))
-                    }
-                }
-            }
+            // Capture / Gallery Buttons gated through explanation ModalBottomSheet
+            DestinyMediaActionRow(
+                cameraPhotosEnabled = permissionUiState.preferences.cameraPhotosEnabled,
+                photoAccessRevokedInPhone = billPhotoController.isPhotoAccessRevoked(),
+                onTakePhotoClick = { billPhotoController.requestTakePhoto() },
+                onChoosePhotoClick = { billPhotoController.requestChooseGallery() },
+                onEnableInAppSettings = { permissionsViewModel.setCameraPhotosEnabled(true) },
+                onOpenPhoneSettings = { PermissionManager.openAppDetailsSettings(context) }
+            )
 
             OutlinedTextField(
                 value = searchQuery,

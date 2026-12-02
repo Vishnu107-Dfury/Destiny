@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -21,16 +22,27 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.viznu.destiny.domain.model.Expense
+import com.viznu.destiny.permissions.DestinyMediaActionRow
+import com.viznu.destiny.permissions.DestinyMediaAttachments
+import com.viznu.destiny.permissions.PermissionManager
+import com.viznu.destiny.permissions.PermissionsViewModel
+import com.viznu.destiny.permissions.rememberDestinyPhotoController
 import com.viznu.destiny.ui.components.DestinyCard
 import com.viznu.destiny.ui.components.DestinyTopAppBar
 import java.time.format.DateTimeFormatter
@@ -44,9 +56,19 @@ fun ExpenseDetailScreen(
     memberNames: Map<String, String>, // userId -> displayName
     onDeleteExpense: (String) -> Unit,
     onBackClick: () -> Unit,
+    permissionsViewModel: PermissionsViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val permUiState by permissionsViewModel.uiState.collectAsState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var receiptUri by remember(expense.id) {
+        mutableStateOf(DestinyMediaAttachments.getSinglePhoto(context, "expense_${expense.id}"))
+    }
+    val receiptPhotoController = rememberDestinyPhotoController(storageFolder = "receipts") { savedUri ->
+        DestinyMediaAttachments.setSinglePhoto(context, "expense_${expense.id}", savedUri)
+        receiptUri = savedUri
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -175,6 +197,37 @@ fun ExpenseDetailScreen(
                             )
                         }
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            DestinyCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Receipt Photo",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    if (!receiptUri.isNullOrBlank()) {
+                        AsyncImage(
+                            model = receiptUri,
+                            contentDescription = "Receipt photo for ${expense.title}",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                    }
+                    DestinyMediaActionRow(
+                        cameraPhotosEnabled = permUiState.preferences.cameraPhotosEnabled,
+                        photoAccessRevokedInPhone = receiptPhotoController.isPhotoAccessRevoked(),
+                        onTakePhotoClick = { receiptPhotoController.requestTakePhoto() },
+                        onChoosePhotoClick = { receiptPhotoController.requestChooseGallery() },
+                        onEnableInAppSettings = { permissionsViewModel.setCameraPhotosEnabled(true) },
+                        onOpenPhoneSettings = { PermissionManager.openAppDetailsSettings(context) }
+                    )
                 }
             }
 

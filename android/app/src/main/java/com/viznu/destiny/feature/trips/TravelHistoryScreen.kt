@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -27,10 +28,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.viznu.destiny.permissions.DestinyMediaActionRow
+import com.viznu.destiny.permissions.DestinyMediaAttachments
+import com.viznu.destiny.permissions.PermissionManager
+import com.viznu.destiny.permissions.PermissionsViewModel
+import com.viznu.destiny.permissions.rememberDestinyPhotoController
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,8 +63,11 @@ fun TravelHistoryScreen(
     stats: TravelJourneyStats,
     onPlanNextAdventure: () -> Unit,
     onBackClick: () -> Unit,
+    permissionsViewModel: PermissionsViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val permUiState by permissionsViewModel.uiState.collectAsState()
     var selectedRecord by remember { mutableStateOf<CompletedTripRecord?>(null) }
 
     Scaffold(
@@ -112,6 +123,55 @@ fun TravelHistoryScreen(
                         Text("Your Personal Expenditure: ₹${detail.personalSpent.toInt()}", color = MaterialTheme.colorScheme.onBackground)
                         val perPerson = detail.finalTotalSpent / detail.participantCount.coerceAtLeast(1)
                         Text("Per-Person Average Cost: ₹${perPerson.toInt()}", color = Color(0xFF38BDF8))
+                    }
+                }
+
+                var memoryPhotos by remember(detail.trip.id) {
+                    mutableStateOf(DestinyMediaAttachments.getPhotos(context, "history_${detail.trip.id}"))
+                }
+                val historyPhotoController = rememberDestinyPhotoController(storageFolder = "history") { savedUri ->
+                    memoryPhotos = DestinyMediaAttachments.addPhoto(context, "history_${detail.trip.id}", savedUri)
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Trip Photos",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        if (memoryPhotos.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                memoryPhotos.forEach { uri ->
+                                    AsyncImage(
+                                        model = uri,
+                                        contentDescription = "Completed trip photo",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(72.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                    )
+                                }
+                            }
+                        }
+                        DestinyMediaActionRow(
+                            cameraPhotosEnabled = permUiState.preferences.cameraPhotosEnabled,
+                            photoAccessRevokedInPhone = historyPhotoController.isPhotoAccessRevoked(),
+                            onTakePhotoClick = { historyPhotoController.requestTakePhoto() },
+                            onChoosePhotoClick = { historyPhotoController.requestChooseGallery() },
+                            onEnableInAppSettings = { permissionsViewModel.setCameraPhotosEnabled(true) },
+                            onOpenPhoneSettings = { PermissionManager.openAppDetailsSettings(context) }
+                        )
                     }
                 }
             } else {

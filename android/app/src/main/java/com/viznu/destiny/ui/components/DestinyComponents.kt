@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.WbSunny
@@ -292,6 +293,8 @@ fun DestinySignatureWordmark(
 fun DestinyTopBar(
     temperatureText: String = "",
     onMenuClick: () -> Unit,
+    onNotificationsClick: () -> Unit = {},
+    showNotificationBadge: Boolean = false,
     onWeatherClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     isMenuOpen: Boolean = false,
@@ -314,11 +317,42 @@ fun DestinyTopBar(
             DestinySignatureWordmark()
         }
 
-        // Trending animated staggered-bar burger icon at top-right corner
-        AnimatedHamburgerButton(
-            isOpen = isMenuOpen,
-            onClick = onMenuClick
-        )
+        // Notification bell icon at top-left side of the hamburger button + staggered burger menu
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            IconButton(
+                onClick = onNotificationsClick,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Notifications,
+                        contentDescription = "Notifications and updates",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    if (showNotificationBadge) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                }
+            }
+
+            AnimatedHamburgerButton(
+                isOpen = isMenuOpen,
+                onClick = onMenuClick
+            )
+        }
     }
 }
 

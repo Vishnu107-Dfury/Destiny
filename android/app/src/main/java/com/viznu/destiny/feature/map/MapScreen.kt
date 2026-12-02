@@ -1,7 +1,23 @@
 package com.viznu.destiny.feature.map
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.location.LocationManager
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.viznu.destiny.permissions.DestinyPermissionType
+import com.viznu.destiny.permissions.PermissionDenialState
+import com.viznu.destiny.permissions.PermissionManager
+import com.viznu.destiny.permissions.PermissionsViewModel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -150,9 +166,43 @@ fun MapScreen(
     onWeatherClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onBackToTripHubClick: () -> Unit = {},
+    permissionsViewModel: PermissionsViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val permissionUiState by permissionsViewModel.uiState.collectAsState()
+
+    DisposableEffect(lifecycleOwner) {
+        permissionsViewModel.refresh()
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permissionsViewModel.refresh()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val mapLocationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        permissionsViewModel.markPermissionRequested(DestinyPermissionType.LOCATION)
+        permissionsViewModel.refresh()
+    }
+
+    val userLocationPoint = remember(
+        permissionUiState.isMapLiveLocationReady,
+        permissionUiState.hasLocationPermission,
+        permissionUiState.isGpsEnabled
+    ) {
+        if (permissionUiState.isMapLiveLocationReady && permissionUiState.hasLocationPermission) {
+            readLastKnownLocationSafe(context)
+        } else {
+            null
+        }
+    }
+
     var centerLat by remember { mutableDoubleStateOf(13.0827) }
     var centerLon by remember { mutableDoubleStateOf(80.2707) }
     var mapZoom by remember { mutableIntStateOf(12) }
@@ -391,14 +441,64 @@ fun MapScreen(
         ) {
             if (activeTrip == null) {
                 item {
+                    MapLocationCard(
+                        hasLocationPermission = permissionUiState.hasLocationPermission,
+                        isGpsEnabled = permissionUiState.isGpsEnabled,
+                        mapUpdatesEnabled = permissionUiState.preferences.mapUpdatesEnabled,
+                        isPermanentlyDenied = permissionsViewModel.getDenialState(
+                            context,
+                            DestinyPermissionType.LOCATION
+                        ) == PermissionDenialState.PERMANENTLY_DENIED,
+                        onAllowLocationClick = {
+                            mapLocationLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        },
+                        onOpenAppSettingsClick = { PermissionManager.openAppDetailsSettings(context) },
+                        onTurnOnGpsClick = { PermissionManager.openLocationSourceSettings(context) },
+                        onTurnOnMapUpdatesClick = {
+                            permissionsViewModel.setMapUpdatesEnabled(true)
+                            permissionsViewModel.refresh()
+                        }
+                    )
+                }
+                item {
                     DestinyEmptyState(
                         title = "Plan a trip to start your journey",
-                        description = "Create a Private, Public, or One-Day trip in India to view your live street map, driving route, Street View, and checkpoints.",
+                        description = "Explore India destinations below or create a Private, Public, or One-Day trip to view your driving route, Street View, and checkpoints.",
                         buttonText = "Plan a Trip",
                         onButtonClick = { onPlanTripClick("") }
                     )
                 }
             } else {
+                item {
+                    MapLocationCard(
+                        hasLocationPermission = permissionUiState.hasLocationPermission,
+                        isGpsEnabled = permissionUiState.isGpsEnabled,
+                        mapUpdatesEnabled = permissionUiState.preferences.mapUpdatesEnabled,
+                        isPermanentlyDenied = permissionsViewModel.getDenialState(
+                            context,
+                            DestinyPermissionType.LOCATION
+                        ) == PermissionDenialState.PERMANENTLY_DENIED,
+                        onAllowLocationClick = {
+                            mapLocationLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        },
+                        onOpenAppSettingsClick = { PermissionManager.openAppDetailsSettings(context) },
+                        onTurnOnGpsClick = { PermissionManager.openLocationSourceSettings(context) },
+                        onTurnOnMapUpdatesClick = {
+                            permissionsViewModel.setMapUpdatesEnabled(true)
+                            permissionsViewModel.refresh()
+                        }
+                    )
+                }
                 item {
                     DestinyStreetRouteMapCard(
                         origin = activeTrip.origin,
@@ -411,7 +511,9 @@ fun MapScreen(
                         selectedTransport = selectedTransport,
                         onSelectTransport = { selectedTransport = it },
                         nearbyPois = nearbyPois,
-                        checkpoints = if (activeTrip.travelMode == TravelMode.PRIVATE) checkpoints else emptyList()
+                        checkpoints = if (activeTrip.travelMode == TravelMode.PRIVATE) checkpoints else emptyList(),
+                        isLiveLocationReady = permissionUiState.isMapLiveLocationReady,
+                        userLocation = userLocationPoint
                     )
                 }
 
@@ -671,7 +773,9 @@ private fun DestinyStreetRouteMapCard(
     selectedTransport: JourneyTransportMode,
     onSelectTransport: (JourneyTransportMode) -> Unit,
     nearbyPois: List<PlaceGeocodingService.NearbyMapPoi>,
-    checkpoints: List<RouteCheckpoint>
+    checkpoints: List<RouteCheckpoint>,
+    isLiveLocationReady: Boolean = false,
+    userLocation: Pair<Double, Double>? = null
 ) {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
@@ -878,6 +982,14 @@ private fun DestinyStreetRouteMapCard(
                         drawCircle(color = Color.White, radius = 7.5.dp.toPx(), center = p)
                         drawCircle(color = pinColor, radius = 5.5.dp.toPx(), center = p)
                     }
+
+                    // Live user location blue dot only when Permission + GPS + Map Updates are all active
+                    if (isLiveLocationReady && userLocation != null) {
+                        val mePt = toScreen(userLocation.first, userLocation.second)
+                        drawCircle(color = Color(0xFF2563EB).copy(alpha = 0.24f), radius = 16.dp.toPx(), center = mePt)
+                        drawCircle(color = Color.White, radius = 8.5.dp.toPx(), center = mePt)
+                        drawCircle(color = Color(0xFF2563EB), radius = 6.dp.toPx(), center = mePt)
+                    }
                 }
 
                 // Floating Route Duration Pill (updates with selected transport mode)
@@ -926,19 +1038,21 @@ private fun DestinyStreetRouteMapCard(
                             Icon(Icons.Default.Remove, contentDescription = "Zoom out", tint = Color(0xFF1E293B), modifier = Modifier.size(18.dp))
                         }
                     }
-                    Surface(
-                        onClick = {
-                            panX = 0f
-                            panY = 0f
-                            zoom = initialZoom.coerceIn(5, 17)
-                        },
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.94f),
-                        shadowElevation = 3.dp,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.MyLocation, contentDescription = "Recenter route", tint = routeBlue, modifier = Modifier.size(18.dp))
+                    if (isLiveLocationReady) {
+                        Surface(
+                            onClick = {
+                                panX = 0f
+                                panY = 0f
+                                zoom = initialZoom.coerceIn(5, 17)
+                            },
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.94f),
+                            shadowElevation = 3.dp,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.MyLocation, contentDescription = "Locate me", tint = routeBlue, modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
                 }
@@ -1132,4 +1246,18 @@ private fun MapScreenJourneyPreview() {
             liveJourney = sampleJourney
         )
     }
+}
+
+@SuppressLint("MissingPermission")
+private fun readLastKnownLocationSafe(context: Context): Pair<Double, Double>? {
+    return runCatching {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+        val gpsLoc = runCatching { lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull()
+        val netLoc = runCatching { lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
+        val best = when {
+            gpsLoc != null && netLoc != null -> if (gpsLoc.time >= netLoc.time) gpsLoc else netLoc
+            else -> gpsLoc ?: netLoc
+        }
+        best?.let { it.latitude to it.longitude }
+    }.getOrNull()
 }

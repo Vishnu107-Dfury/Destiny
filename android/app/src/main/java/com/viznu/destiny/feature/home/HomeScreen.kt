@@ -96,6 +96,8 @@ import com.viznu.destiny.domain.model.RouteCheckpoint
 import com.viznu.destiny.domain.model.TravelMode
 import com.viznu.destiny.domain.model.Trip
 import com.viznu.destiny.domain.model.Wallet
+import com.viznu.destiny.permissions.DestinyMediaAttachments
+import com.viznu.destiny.permissions.PermissionsViewModel
 import com.viznu.destiny.ui.components.CheckpointProgressCard
 import com.viznu.destiny.ui.components.DestinyBirdLogo
 import com.viznu.destiny.ui.components.DestinyBottomNav
@@ -136,17 +138,21 @@ fun HomeScreen(
     onLogoutClick: () -> Unit = {},
     onApplyFinzoUpdate: suspend (FinzoUpdateAction) -> Unit = {},
     personalizationViewModel: DestinationPersonalizationViewModel = viewModel(),
+    permissionsViewModel: PermissionsViewModel = viewModel(),
     checkpoints: List<RouteCheckpoint> = emptyList(),
     onOpenCheckpointsClick: () -> Unit = {},
+    onOpenSettingsClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val listState = rememberLazyListState()
     val pState by personalizationViewModel.uiState.collectAsState()
+    val permissionsUiState by permissionsViewModel.uiState.collectAsState()
 
     var showWeatherDialog by remember { mutableStateOf(false) }
     var showProfileDialog by remember { mutableStateOf(false) }
+    var showNotificationsSheet by remember { mutableStateOf(false) }
     var showFinzoChatbot by remember { mutableStateOf(false) }
     var showSavedDialog by remember { mutableStateOf(false) }
     var showHistoryDialog by remember { mutableStateOf(false) }
@@ -239,11 +245,21 @@ fun HomeScreen(
                                 .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = "Profile",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
+                            val drawerPhotoUri = DestinyMediaAttachments.getSinglePhoto(context, "profile_${currentUser?.uid ?: "guest"}")
+                            if (!drawerPhotoUri.isNullOrBlank()) {
+                                coil.compose.AsyncImage(
+                                    model = drawerPhotoUri,
+                                    contentDescription = resolvedName,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = "Profile",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(resolvedName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -263,7 +279,7 @@ fun HomeScreen(
                     Triple("Bills & Records", Icons.AutoMirrored.Filled.ReceiptLong) { onOpenBillsRecords() },
                     Triple("Emergency SOS", Icons.Default.Sos) { onOpenEmergencySos() },
                     Triple("Travel History", Icons.Default.History) { onOpenTravelHistory() },
-                    Triple("Settings", Icons.Default.Settings) { showProfileDialog = true },
+                    Triple("Settings", Icons.Default.Settings) { onOpenSettingsClick() },
                     Triple("Help & Support", Icons.AutoMirrored.Filled.HelpOutline) { showHelpDialog = true }
                 )
 
@@ -300,6 +316,8 @@ fun HomeScreen(
                 DestinyTopBar(
                     temperatureText = topBarTemp,
                     onMenuClick = { scope.launch { drawerState.open() } },
+                    onNotificationsClick = { showNotificationsSheet = true },
+                    showNotificationBadge = activeTrip != null || expenses.isNotEmpty(),
                     onWeatherClick = { showWeatherDialog = true },
                     onProfileClick = { showProfileDialog = true },
                     isMenuOpen = drawerState.isOpen
@@ -765,6 +783,16 @@ fun HomeScreen(
         }
     }
 
+    if (showNotificationsSheet) {
+        NotificationsUpdatesSheet(
+            activeTrip = activeTrip,
+            expenses = expenses,
+            notificationsEnabled = permissionsUiState.isNotificationsActive,
+            onOpenSettingsClick = onOpenSettingsClick,
+            onDismiss = { showNotificationsSheet = false }
+        )
+    }
+
     if (showProfileDialog) {
         Dialog(onDismissRequest = { showProfileDialog = false }) {
             Surface(
@@ -782,8 +810,24 @@ fun HomeScreen(
                             Icon(Icons.Default.Close, contentDescription = "Close profile", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                    val profileUid = currentUser?.uid ?: "guest"
+                    var dialogPhotoUri by remember(profileUid) {
+                        mutableStateOf(DestinyMediaAttachments.getSinglePhoto(context, "profile_$profileUid"))
+                    }
+                    val profilePhotoController = com.viznu.destiny.permissions.rememberDestinyPhotoController("profile") { savedUri ->
+                        DestinyMediaAttachments.setSinglePhoto(context, "profile_$profileUid", savedUri)
+                        dialogPhotoUri = savedUri
+                    }
                     Text(resolvedName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     Text(currentUser?.email ?: "Not signed in to Firebase yet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    com.viznu.destiny.permissions.DestinyMediaActionRow(
+                        cameraPhotosEnabled = permissionsUiState.preferences.cameraPhotosEnabled,
+                        photoAccessRevokedInPhone = profilePhotoController.isPhotoAccessRevoked(),
+                        onTakePhotoClick = { profilePhotoController.requestTakePhoto() },
+                        onChoosePhotoClick = { profilePhotoController.requestChooseGallery() },
+                        onEnableInAppSettings = { permissionsViewModel.setCameraPhotosEnabled(true) },
+                        onOpenPhoneSettings = { com.viznu.destiny.permissions.PermissionManager.openAppDetailsSettings(context) }
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,

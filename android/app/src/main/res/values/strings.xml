@@ -2,4 +2,101 @@
     <string name="app_name">Destiny</string>
     <string name="widget_description">Shows your active trip countdown, FINZO mood, weather, and wallet balance at a glance.</string>
     <string name="widget_name">Destiny Trip</string>
+
+    <!-- Privacy & Security Step -->
+    <string name="privacy_title">Your privacy, your choice</string>
+    <string name="privacy_summary">What is collected: your account email, trip and expense data for sync, location only while in use for maps and journeys, and optional notifications.</string>
+    <string name="privacy_sync_label">Sync trips to cloud</string>
+    <string name="privacy_sync_desc">Required so your trips, itineraries, and group expenses sync safely across devices.</string>
+    <string name="privacy_sync_required_error">Cloud sync must stay enabled to create or join group trips and keep your expenses backed up.</string>
+    <string name="privacy_share_location_label">Share location with group members during a journey</string>
+    <string name="privacy_share_location_desc">Only shared while an active journey is running.</string>
+    <string name="privacy_analytics_label">Allow usage analytics</string>
+    <string name="privacy_analytics_desc">Helps us improve reliability without tracking your personal trips.</string>
+    <string name="privacy_tips_label">Receive travel tips and offers</string>
+    <string name="privacy_tips_desc">Optional destination highlights and seasonal recommendations across India.</string>
+    <string name="privacy_policy_link">Privacy Policy</string>
+    <string name="privacy_terms_link">Terms of Service</string>
+    <string name="privacy_accept_continue">Accept and continue</string>
+    <string name="toggle_on_state">On</string>
+    <string name="toggle_off_state">Off</string>
+
+    <!-- Notification Permission Screen -->
+    <string name="notif_perm_title">Stay updated on your trip</string>
+    <string name="notif_perm_body">Get timely trip reminders, group chat messages, shared expense updates, and emergency safety alerts while you travel across India.</string>
+    <string name="notif_perm_allow">Allow notifications</string>
+    <string name="notif_perm_not_now">Not now</string>
+    <string name="notif_perm_turn_on_settings">Turn on in Settings</string>
+    <string name="notif_perm_permanently_denied">Notifications are disabled in system settings. You can enable them anytime to receive trip updates.</string>
+
+    <!-- Location Permission Screen -->
+    <string name="location_perm_title">Find places near you</string>
+    <string name="location_perm_body">Location is used for nearby destinations, the Map, live journey tracking, and route checkpoints. Your location is never used for ads.</string>
+    <string name="location_perm_while_using_note">Choose \"Only while using the app\" when prompted.</string>
+    <string name="location_perm_allow">Allow location</string>
+    <string name="location_perm_continue_without">Continue without location</string>
+    <string name="location_gps_off_title">Location is off on your phone</string>
+    <string name="location_gps_off_body">Turn on device GPS so Destiny can center the map and track checkpoints.</string>
+    <string name="location_gps_turn_on">Turn on location</string>
+    <string name="location_open_app_settings">Open app settings</string>
+    <string name="location_perm_permanently_denied">Location access was permanently denied. Open app settings if you would like live map updates.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_permissions_privacy">Permissions and privacy</string>
+    <string name="settings_notifications_title">Notifications</string>
+    <string name="settings_notifications_revoked">Turned off in phone settings</string>
+    <string name="settings_open_notification_settings">Open notification settings</string>
+    <string name="settings_notif_cat_trips">Trips and reminders</string>
+    <string name="settings_notif_cat_journey">Journey and map</string>
+    <string name="settings_notif_cat_chat">Group chat</string>
+    <string name="settings_notif_cat_expenses">Expenses and settlements</string>
+    <string name="settings_notif_cat_safety">Safety alerts (SOS always on)</string>
+    <string name="settings_notif_cat_safety_mute_non_urgent">Mute non-urgent safety alerts</string>
+    <string name="settings_notif_cat_tips">Travel tips and offers</string>
+    <string name="settings_location_title">Location</string>
+    <string name="settings_location_disable_title">Turn off location?</string>
+    <string name="settings_location_disable_body">The \"Locate me\" button and live journey tracking will stop working. You can still browse India destinations and view routes.</string>
+    <string name="settings_location_sharing_title">Location sharing during journey</string>
+    <string name="settings_map_updates_title">Map updates</string>
+    <string name="settings_map_updates_disable_title">Stop map updates?</string>
+    <string name="settings_map_updates_disable_body">Map updates will stop. You can still explore the map.</string>
+    <string name="settings_camera_photos_title">Camera and photos</string>
+    <string name="settings_camera_photos_revoked">Turned off in phone settings</string>
+    <string name="settings_privacy_security_row">Privacy and security</string>
+    <string name="settings_manage_app_permissions_row">Manage app permissions</string>
+    <string name="settings_profile_photo_action">Change profile picture</string>
+    <string name="settings_sign_out">Log Out</string>
+    <string name="settings_delete_account">Delete Account</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_turn_on">Turn on</string>
+
+    <!-- Camera & Gallery Sheet / Helper -->
+    <string name="sheet_camera_title">Camera access</string>
+    <string name="sheet_camera_explanation">Take a photo of your bill or trip memory. Photos stay on your device unless you share them with your group.</string>
+    <string name="sheet_gallery_title">Photo picker</string>
+    <string name="sheet_gallery_explanation">Choose a photo from your gallery. The app only sees the photos you pick.</string>
+    <string name="action_continue_camera">Take Photo</string>
+    <string name="action_continue_gallery">Choose Photo</string>
+    <string name="action_try_again">Try again</string>
+    <string name="camera_photos_disabled_app">Turned off in app settings.</string>
+    <string name="camera_photos_disabled_phone">Turned off in phone settings</string>
+    <string name="camera_btn_label">Take Photo</string>
+    <string name="gallery_btn_label">Choose Photo</string>
+
+    <!-- Map Location Card -->
+    <string name="map_card_perm_needed_title">Turn on location for map updates. See nearby places and track your journey.</string>
+    <string name="map_card_allow_location">Allow location</string>
+    <string name="map_card_updates_off_title">Map updates are off. Turn on to see your location.</string>
+    <string name="map_card_live_active">Live map location active</string>
+
+    <!-- Notifications Bell & Updates Sheet + Clear Chat -->
+    <string name="cd_notifications_bell">Notifications &amp; Updates</string>
+    <string name="updates_sheet_title">Trip Updates &amp; Alerts</string>
+    <string name="updates_sheet_empty">You are all caught up. Updates for trips, group chat, expenses, and safety will appear here.</string>
+    <string name="cd_clear_chat">Clear chat history</string>
+    <string name="clear_chat_confirm_title">Clear chat history?</string>
+    <string name="clear_chat_confirm_body">This clears the messages from your chat window. You can continue sending new messages anytime.</string>
+    <string name="action_clear">Clear</string>
 </resources>

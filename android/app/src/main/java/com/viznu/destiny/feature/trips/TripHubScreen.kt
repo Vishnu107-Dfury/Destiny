@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,9 +61,19 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.window.Dialog
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.viznu.destiny.data.auth.AuthService
+import com.viznu.destiny.permissions.DestinyMediaActionRow
+import com.viznu.destiny.permissions.DestinyMediaAttachments
+import com.viznu.destiny.permissions.PermissionManager
+import com.viznu.destiny.permissions.PermissionsViewModel
+import com.viznu.destiny.permissions.rememberDestinyPhotoController
 import com.viznu.destiny.domain.model.Expense
 import com.viznu.destiny.domain.model.JoinStatus
 import com.viznu.destiny.domain.model.ParticipantRole
@@ -102,8 +113,17 @@ fun TripHubScreen(
     onUpdateOwnInvestment: (Double, String) -> Unit = { _, _ -> },
     onFinishTripConfirmed: () -> Unit = {},
     onBackClick: () -> Unit,
+    permissionsViewModel: PermissionsViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val permUiState by permissionsViewModel.uiState.collectAsState()
+    var tripPhotos by remember(trip.id) {
+        mutableStateOf(DestinyMediaAttachments.getPhotos(context, "trip_${trip.id}"))
+    }
+    val tripPhotoController = rememberDestinyPhotoController(storageFolder = "trips") { savedUri ->
+        tripPhotos = DestinyMediaAttachments.addPhoto(context, "trip_${trip.id}", savedUri)
+    }
     var showFinishConfirm by remember { mutableStateOf(false) }
     var showCrewDialog by remember { mutableStateOf(false) }
     var showEditMyInvest by remember { mutableStateOf(false) }
@@ -305,6 +325,46 @@ fun TripHubScreen(
                 Icon(Icons.Default.Flag, contentDescription = "Finish Trip", tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Finish Trip", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Trip Photos (Saved in app storage, explanation sheet shown before capture/picker)
+            DestinyCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Trip Memories & Photos",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    if (tripPhotos.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            tripPhotos.forEach { uri ->
+                                AsyncImage(
+                                    model = uri,
+                                    contentDescription = "Trip memory photo",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(72.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                )
+                            }
+                        }
+                    }
+                    DestinyMediaActionRow(
+                        cameraPhotosEnabled = permUiState.preferences.cameraPhotosEnabled,
+                        photoAccessRevokedInPhone = tripPhotoController.isPhotoAccessRevoked(),
+                        onTakePhotoClick = { tripPhotoController.requestTakePhoto() },
+                        onChoosePhotoClick = { tripPhotoController.requestChooseGallery() },
+                        onEnableInAppSettings = { permissionsViewModel.setCameraPhotosEnabled(true) },
+                        onOpenPhoneSettings = { PermissionManager.openAppDetailsSettings(context) }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))

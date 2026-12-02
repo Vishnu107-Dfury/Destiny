@@ -90,7 +90,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 
-private data class CashInEntry(
+internal data class CashInEntry(
     val id: String,
     val tripId: String,
     val memberId: String,
@@ -113,7 +113,7 @@ private data class CashBookDisplayRow(
     val expenseId: String? = null
 )
 
-private object CashInLedgerStore {
+internal object CashInLedgerStore {
     private const val PREFS = "destiny_cashbook_in_prefs"
 
     fun load(context: Context, tripId: String): List<CashInEntry> {
@@ -337,6 +337,8 @@ fun WalletScreen(
         }
 
         expenses.forEach { exp ->
+            val isPrivateOwnExpense = exp.participantIds.size == 1 && exp.participantIds.firstOrNull() == exp.paidById
+            if (isPrivateOwnExpense && exp.paidById != currentUserId) return@forEach
             val payerName = mergedMembers[exp.paidById] ?: exp.paidByName
             rawRows.add(
                 CashBookDisplayRow(

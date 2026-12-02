@@ -80,6 +80,7 @@ import com.viznu.destiny.feature.trips.TripHubScreen
 import com.viznu.destiny.feature.wallet.AddExpenseScreen
 import com.viznu.destiny.feature.wallet.ExpenseDetailScreen
 import com.viznu.destiny.feature.wallet.ExpenseTimelineScreen
+import com.viznu.destiny.feature.wallet.MyWalletScreen
 import com.viznu.destiny.feature.wallet.SettlementScreen
 import com.viznu.destiny.feature.wallet.WalletScreen
 import com.viznu.destiny.feature.weather.WeatherScreen
@@ -120,6 +121,7 @@ sealed class Screen(val route: String) {
     }
     data object TripHub : Screen("trip_hub")
     data object Wallet : Screen("wallet")
+    data object MyWallet : Screen("my_wallet")
     data object AddExpense : Screen("add_expense")
     data object ExpenseTimeline : Screen("expense_timeline")
     data object ExpenseDetail : Screen("expense_detail/{expenseId}") {
@@ -594,7 +596,7 @@ fun DestinyNavHost(
                         navController.navigate(Screen.PrivatePlanner.createRoute(prefillDest))
                     }
                 },
-                onAddExpenseClick = { navController.navigate(Screen.AddExpense.route) },
+                onAddExpenseClick = { navController.navigate(Screen.MyWallet.route) },
                 onPlanTripClick = {
                     if (activeTrip != null) {
                         navController.navigate(Screen.TripHub.route)
@@ -728,6 +730,17 @@ fun DestinyNavHost(
                 },
                 onViewSettlementsClick = { navController.navigate(Screen.Settlements.route) },
                 onPlanTripClick = { navController.navigate(Screen.TravelModeSelection.route) }
+            )
+        }
+
+        composable(Screen.MyWallet.route) {
+            MyWalletScreen(
+                wallet = wallet,
+                members = members,
+                participants = participants,
+                expenses = expenses,
+                onBackClick = { navController.popBackStack() },
+                onOpenSharedExpensesClick = { navController.navigate(Screen.Wallet.route) }
             )
         }
 
@@ -904,7 +917,7 @@ fun DestinyNavHost(
                     }
                 },
                 onGroupChatClick = { navController.navigate(Screen.GroupChat.route) },
-                onAddExpensesClick = { navController.navigate(Screen.AddExpense.route) },
+                onAddExpensesClick = { navController.navigate(Screen.MyWallet.route) },
                 onPlanTripClick = { chosenDest ->
                     navController.navigate(
                         if (chosenDest.isBlank()) Screen.TravelModeSelection.route

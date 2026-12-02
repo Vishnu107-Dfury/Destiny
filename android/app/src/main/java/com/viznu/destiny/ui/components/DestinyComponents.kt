@@ -586,7 +586,7 @@ fun DestinyBottomNav(
     val items = listOf(
         Triple("Home", Icons.Outlined.Home to Icons.Rounded.Home, onHomeClick),
         Triple("Chat", Icons.Outlined.Forum to Icons.Rounded.Forum, onGroupChatClick),
-        Triple("Expenses", Icons.Outlined.AccountBalanceWallet to Icons.Rounded.AccountBalanceWallet, onAddExpensesClick),
+        Triple("My Wallet", Icons.Outlined.AccountBalanceWallet to Icons.Rounded.AccountBalanceWallet, onAddExpensesClick),
         Triple("Map", Icons.Outlined.Map to Icons.Rounded.Map, onStartJourneyClick)
     )
 

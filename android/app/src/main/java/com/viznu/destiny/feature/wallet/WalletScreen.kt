@@ -836,11 +836,10 @@ fun WalletScreen(
         }
     }
 
-    // In-page Cash In Dialog (add money to pool by person or admin)
+    // In-page Cash In Dialog (add money to pool for yourself)
     if (showCashInDialog && wallet != null) {
-        val defaultPerson = selectedFilterId ?: currentUserId.takeIf { mergedMembers.containsKey(it) }
-            ?: mergedMembers.keys.firstOrNull().orEmpty()
-        var chosenMemberId by remember { mutableStateOf(defaultPerson) }
+        val chosenMemberId = currentUserId
+        val chosenMemberName = mergedMembers[chosenMemberId] ?: "You"
         var cashInAmount by remember { mutableStateOf("") }
         var cashInNote by remember { mutableStateOf("") }
         var cashInError by remember { mutableStateOf<String?>(null) }
@@ -854,29 +853,10 @@ fun WalletScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState())
                 ) {
                     Text(
-                        text = if (isAdmin) "Added by (Person / Admin)" else "Added by",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Added by: $chosenMemberName (You)",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        val selectableMembers = if (isAdmin) {
-                            mergedMembers.entries.toList()
-                        } else {
-                            mergedMembers.entries.filter { it.key == currentUserId }.ifEmpty { mergedMembers.entries.toList() }
-                        }
-                        selectableMembers.forEach { (uid, name) ->
-                            FilterChip(
-                                selected = chosenMemberId == uid,
-                                onClick = { chosenMemberId = uid },
-                                label = { Text(if (uid == currentUserId) "$name (You)" else name) }
-                            )
-                        }
-                    }
 
                     OutlinedTextField(
                         value = cashInAmount,
@@ -943,12 +923,12 @@ fun WalletScreen(
 
     // In-page Cash Out Dialog (Add Expense right inside Shared Expenses)
     if (showCashOutDialog && wallet != null) {
-        val defaultPayer = selectedFilterId ?: currentUserId.takeIf { mergedMembers.containsKey(it) }
-            ?: mergedMembers.keys.firstOrNull().orEmpty()
-        var paidById by remember { mutableStateOf(defaultPayer) }
+        val paidById = currentUserId
+        val paidByName = mergedMembers[paidById] ?: "You"
         var selectedCategory by remember { mutableStateOf(ExpenseCategory.FOOD) }
         var titleInput by remember { mutableStateOf("") }
         var amountInput by remember { mutableStateOf("") }
+        var isOwnExpense by remember { mutableStateOf(false) }
         var splitWithIds by remember(mergedMembers) { mutableStateOf(mergedMembers.keys.toSet()) }
         var cashOutError by remember { mutableStateOf<String?>(null) }
 
@@ -963,29 +943,10 @@ fun WalletScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState())
                 ) {
                     Text(
-                        text = if (isAdmin) "Paid By (Person / Admin)" else "Paid By",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Paid by: $paidByName (You)",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        val selectablePayers = if (isAdmin) {
-                            mergedMembers.entries.toList()
-                        } else {
-                            mergedMembers.entries.filter { it.key == currentUserId }.ifEmpty { mergedMembers.entries.toList() }
-                        }
-                        selectablePayers.forEach { (uid, name) ->
-                            FilterChip(
-                                selected = paidById == uid,
-                                onClick = { paidById = uid },
-                                label = { Text(if (uid == currentUserId) "$name (You)" else name) }
-                            )
-                        }
-                    }
 
                     Text(
                         text = "Choose Category",
@@ -1029,30 +990,63 @@ fun WalletScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Text(
-                        text = "Split Among (${splitWithIds.size} selected)",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    // White-colored Own Expense option vs Group Split
+                    Surface(
+                        onClick = { isOwnExpense = !isOwnExpense },
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color.White,
+                        border = BorderStroke(
+                            width = if (isOwnExpense) 2.dp else 1.dp,
+                            color = if (isOwnExpense) MaterialTheme.colorScheme.primary else Color(0xFFD1D5DB)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        mergedMembers.forEach { (uid, name) ->
-                            val included = splitWithIds.contains(uid)
-                            FilterChip(
-                                selected = included,
-                                onClick = {
-                                    if (included && splitWithIds.size > 1) {
-                                        splitWithIds = splitWithIds - uid
-                                    } else {
-                                        splitWithIds = splitWithIds + uid
-                                    }
-                                },
-                                label = { Text(name) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Own Expense (Personal)",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color(0xFF111827)
                             )
+                            Text(
+                                text = if (isOwnExpense) "Selected" else "Tap to select",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (isOwnExpense) MaterialTheme.colorScheme.primary else Color(0xFF6B7280)
+                            )
+                        }
+                    }
+
+                    if (!isOwnExpense) {
+                        Text(
+                            text = "Split Among (${splitWithIds.size} selected)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            mergedMembers.forEach { (uid, name) ->
+                                val included = splitWithIds.contains(uid)
+                                FilterChip(
+                                    selected = included,
+                                    onClick = {
+                                        if (included && splitWithIds.size > 1) {
+                                            splitWithIds = splitWithIds - uid
+                                        } else {
+                                            splitWithIds = splitWithIds + uid
+                                        }
+                                    },
+                                    label = { Text(name) }
+                                )
+                            }
                         }
                     }
 
@@ -1070,7 +1064,11 @@ fun WalletScreen(
                             return@Button
                         }
                         val amt = amountInput.toDoubleOrNull() ?: return@Button
-                        val participantsList = splitWithIds.toList().ifEmpty { listOf(paidById) }
+                        val participantsList = if (isOwnExpense) {
+                            listOf(paidById)
+                        } else {
+                            splitWithIds.toList().ifEmpty { listOf(paidById) }
+                        }
                         val splitResult = splitUseCase(
                             totalAmount = amt,
                             payerId = paidById,

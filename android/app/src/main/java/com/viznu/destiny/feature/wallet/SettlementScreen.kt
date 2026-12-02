@@ -368,6 +368,8 @@ fun SettlementScreen(
                     items(transactions, key = { "${it.fromUserId}_${it.toUserId}" }) { tx ->
                         SuggestedTransferCard(
                             tx = tx,
+                            isCurrentUserDebtor = tx.fromUserId == currentUserId,
+                            isCurrentUserCreditor = tx.toUserId == currentUserId,
                             greenColor = greenColor,
                             redColor = redColor,
                             onPayViaUpi = {
@@ -614,6 +616,8 @@ private fun MetricCell(
 @Composable
 private fun SuggestedTransferCard(
     tx: SimplifiedTransaction,
+    isCurrentUserDebtor: Boolean,
+    isCurrentUserCreditor: Boolean,
     greenColor: Color,
     redColor: Color,
     onPayViaUpi: () -> Unit
@@ -681,11 +685,46 @@ private fun SuggestedTransferCard(
                 )
             }
 
-            DestinyPrimaryButton(
-                text = "Pay ₹${formatIndianRupeeAmount(tx.amount)} via UPI",
-                leadingIcon = Icons.Default.Payment,
-                onClick = onPayViaUpi
-            )
+            if (isCurrentUserDebtor) {
+                DestinyPrimaryButton(
+                    text = "Pay ₹${formatIndianRupeeAmount(tx.amount)} via UPI",
+                    leadingIcon = Icons.Default.Payment,
+                    onClick = onPayViaUpi
+                )
+            } else if (isCurrentUserCreditor) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = greenColor.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, greenColor.copy(alpha = 0.30f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = greenColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Money credited to your account (+₹${formatIndianRupeeAmount(tx.amount)}) • From ${tx.fromUserName}",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = greenColor
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = "Pending transfer: ${tx.fromUserName} owes ${tx.toUserName} ₹${formatIndianRupeeAmount(tx.amount)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

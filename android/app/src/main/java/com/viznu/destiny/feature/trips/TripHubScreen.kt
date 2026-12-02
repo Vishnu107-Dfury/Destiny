@@ -273,7 +273,7 @@ fun TripHubScreen(
             // Block 3: 2-Column Action Grid
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(modifier = Modifier.weight(1f)) {
-                    DestinySecondaryButton(text = "Wallet", leadingIcon = Icons.Default.AccountBalanceWallet, onClick = onOpenWalletClick)
+                    DestinySecondaryButton(text = "Shared Expenses", leadingIcon = Icons.Default.AccountBalanceWallet, onClick = onOpenWalletClick)
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     DestinySecondaryButton(text = "Timeline", leadingIcon = Icons.Default.ReceiptLong, onClick = onOpenTimelineClick)

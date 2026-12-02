@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -36,7 +37,10 @@ data class PrivacyPreferencesState(
     val cameraPermissionRequestedBefore: Boolean = false,
     val storagePermissionRequestedBefore: Boolean = false,
     val locationPermissionRequestedBefore: Boolean = false,
-    val notificationPermissionRequestedBefore: Boolean = false
+    val notificationPermissionRequestedBefore: Boolean = false,
+    val currencyLabel: String = "Indian Rupee (₹)",
+    val unitsLabel: String = "Kilometres / Metres",
+    val paymentPreferenceLabel: String = "UPI & Equal Split"
 )
 
 /**
@@ -70,6 +74,9 @@ class PrivacyPreferences(context: Context) {
         val STORAGE_REQUESTED = booleanPreferencesKey("perm_requested_storage")
         val LOCATION_REQUESTED = booleanPreferencesKey("perm_requested_location")
         val NOTIFICATION_REQUESTED = booleanPreferencesKey("perm_requested_notification")
+        val CURRENCY_LABEL = stringPreferencesKey("pref_currency_label")
+        val UNITS_LABEL = stringPreferencesKey("pref_units_label")
+        val PAYMENT_PREF_LABEL = stringPreferencesKey("pref_payment_label")
     }
 
     private fun privacyCompletedKey(userId: String) =
@@ -100,7 +107,10 @@ class PrivacyPreferences(context: Context) {
             cameraPermissionRequestedBefore = prefs[Keys.CAMERA_REQUESTED] ?: false,
             storagePermissionRequestedBefore = prefs[Keys.STORAGE_REQUESTED] ?: false,
             locationPermissionRequestedBefore = prefs[Keys.LOCATION_REQUESTED] ?: false,
-            notificationPermissionRequestedBefore = prefs[Keys.NOTIFICATION_REQUESTED] ?: false
+            notificationPermissionRequestedBefore = prefs[Keys.NOTIFICATION_REQUESTED] ?: false,
+            currencyLabel = prefs[Keys.CURRENCY_LABEL] ?: "Indian Rupee (₹)",
+            unitsLabel = prefs[Keys.UNITS_LABEL] ?: "Kilometres / Metres",
+            paymentPreferenceLabel = prefs[Keys.PAYMENT_PREF_LABEL] ?: "UPI & Equal Split"
         )
     }
 
@@ -202,5 +212,17 @@ class PrivacyPreferences(context: Context) {
 
     suspend fun setClearedChatTimestamp(tripId: String, timestampMillis: Long) {
         dataStore.edit { it[clearedChatKey(tripId)] = timestampMillis }
+    }
+
+    suspend fun setCurrencyLabel(label: String) {
+        dataStore.edit { it[Keys.CURRENCY_LABEL] = label }
+    }
+
+    suspend fun setUnitsLabel(label: String) {
+        dataStore.edit { it[Keys.UNITS_LABEL] = label }
+    }
+
+    suspend fun setPaymentPreferenceLabel(label: String) {
+        dataStore.edit { it[Keys.PAYMENT_PREF_LABEL] = label }
     }
 }

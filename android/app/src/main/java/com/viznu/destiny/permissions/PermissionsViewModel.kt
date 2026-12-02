@@ -133,4 +133,16 @@ class PermissionsViewModel(application: Application) : AndroidViewModel(applicat
             prefs.setClearedChatTimestamp(tripId, System.currentTimeMillis())
         }
     }
+
+    fun setCurrencyLabel(label: String) {
+        viewModelScope.launch { prefs.setCurrencyLabel(label) }
+    }
+
+    fun setUnitsLabel(label: String) {
+        viewModelScope.launch { prefs.setUnitsLabel(label) }
+    }
+
+    fun setPaymentPreferenceLabel(label: String) {
+        viewModelScope.launch { prefs.setPaymentPreferenceLabel(label) }
+    }
 }

@@ -1,10 +1,11 @@
 package com.viznu.destiny.feature.settings
 
 import android.Manifest
+import android.content.Context
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,26 +19,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -59,17 +62,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.viznu.destiny.R
 import com.viznu.destiny.data.auth.AuthService
@@ -81,17 +85,29 @@ import com.viznu.destiny.permissions.PermissionManager
 import com.viznu.destiny.permissions.PermissionUiState
 import com.viznu.destiny.permissions.PermissionsViewModel
 import com.viznu.destiny.permissions.rememberDestinyPhotoController
-import com.viznu.destiny.ui.components.DestinyCard
-import com.viznu.destiny.ui.components.DestinyTopAppBar
 import com.viznu.destiny.ui.theme.DestinyRadii
 import com.viznu.destiny.ui.theme.DestinyTheme
 import com.viznu.destiny.ui.theme.DestinyThemeTokens
 import kotlinx.coroutines.launch
 
+enum class SettingsSection {
+    ROOT_PREFERENCES,
+    ACCOUNT_INFO,
+    NOTIFICATIONS,
+    MANAGE_PRIVACY
+}
+
+private enum class PreferencePickerKind {
+    LANGUAGE,
+    CURRENCY,
+    UNITS,
+    PAYMENT
+}
+
 /**
- * Section 4 & Section 5.7 Settings Screen with Permissions and Privacy controls,
- * notification category toggles, GPS/map controls, camera/photo settings, profile picture,
- * and preserved Sign Out / Delete Account actions.
+ * Minimal, spacious Preferences & Settings experience organized cleanly like the reference design:
+ * Top-level list (Account Info, Language, Currency, Units, Payment preferences, Notifications,
+ * Manage privacy) with focused sub-views preserving every Permission & Privacy control.
  */
 @Composable
 fun SettingsScreen(
@@ -110,11 +126,22 @@ fun SettingsScreen(
         ?: currentUser?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
         ?: "Traveler"
 
+    val langPrefs = remember { context.getSharedPreferences("destiny_prefs", Context.MODE_PRIVATE) }
+    var selectedLanguage by remember {
+        mutableStateOf(langPrefs.getString("selected_india_language", "English") ?: "English")
+    }
+
     val uiState by permissionsViewModel.uiState.collectAsState()
     var profilePhotoUri by remember(uid) {
         mutableStateOf(DestinyMediaAttachments.getSinglePhoto(context, "profile_$uid"))
     }
     var showProfilePhotoControls by remember { mutableStateOf(false) }
+    var currentSection by remember { mutableStateOf(SettingsSection.ROOT_PREFERENCES) }
+    var activePicker by remember { mutableStateOf<PreferencePickerKind?>(null) }
+
+    BackHandler(enabled = currentSection != SettingsSection.ROOT_PREFERENCES) {
+        currentSection = SettingsSection.ROOT_PREFERENCES
+    }
 
     val photoController = rememberDestinyPhotoController(storageFolder = "profile") { savedUri ->
         DestinyMediaAttachments.setSinglePhoto(context, "profile_$uid", savedUri)
@@ -156,6 +183,10 @@ fun SettingsScreen(
 
     SettingsScreenContent(
         uiState = uiState,
+        currentSection = currentSection,
+        onSectionChange = { currentSection = it },
+        selectedLanguage = selectedLanguage,
+        onOpenPicker = { activePicker = it },
         userName = displayName,
         userEmail = currentUser?.email,
         profilePhotoUri = profilePhotoUri,
@@ -240,14 +271,47 @@ fun SettingsScreen(
                     .onFailure { deleteError = it.localizedMessage ?: "Failed to delete account." }
             }
         },
-        onBackClick = onBackClick,
+        onBackClick = {
+            if (currentSection == SettingsSection.ROOT_PREFERENCES) {
+                onBackClick()
+            } else {
+                currentSection = SettingsSection.ROOT_PREFERENCES
+            }
+        },
         modifier = modifier
     )
+
+    activePicker?.let { picker ->
+        PreferenceOptionSheet(
+            picker = picker,
+            selectedLanguage = selectedLanguage,
+            selectedCurrency = uiState.preferences.currencyLabel,
+            selectedUnits = uiState.preferences.unitsLabel,
+            selectedPayment = uiState.preferences.paymentPreferenceLabel,
+            onSelect = { chosen ->
+                when (picker) {
+                    PreferencePickerKind.LANGUAGE -> {
+                        selectedLanguage = chosen
+                        langPrefs.edit().putString("selected_india_language", chosen).apply()
+                    }
+                    PreferencePickerKind.CURRENCY -> permissionsViewModel.setCurrencyLabel(chosen)
+                    PreferencePickerKind.UNITS -> permissionsViewModel.setUnitsLabel(chosen)
+                    PreferencePickerKind.PAYMENT -> permissionsViewModel.setPaymentPreferenceLabel(chosen)
+                }
+                activePicker = null
+            },
+            onDismiss = { activePicker = null }
+        )
+    }
 }
 
 @Composable
-fun SettingsScreenContent(
+private fun SettingsScreenContent(
     uiState: PermissionUiState,
+    currentSection: SettingsSection,
+    onSectionChange: (SettingsSection) -> Unit,
+    selectedLanguage: String,
+    onOpenPicker: (PreferencePickerKind) -> Unit,
     userName: String,
     userEmail: String?,
     profilePhotoUri: String?,
@@ -289,27 +353,109 @@ fun SettingsScreenContent(
     var showMapUpdatesConfirmDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
 
+    val pageTitle = when (currentSection) {
+        SettingsSection.ROOT_PREFERENCES -> stringResource(R.string.settings_title)
+        SettingsSection.ACCOUNT_INFO -> stringResource(R.string.pref_account_info)
+        SettingsSection.NOTIFICATIONS -> stringResource(R.string.pref_notifications)
+        SettingsSection.MANAGE_PRIVACY -> stringResource(R.string.pref_manage_privacy)
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = Color.Transparent,
-        topBar = {
-            DestinyTopAppBar(
-                title = stringResource(R.string.settings_title),
-                onBackClick = onBackClick
-            )
-        }
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 20.dp)
         ) {
-            // Profile + Optional Profile Photo Changer (Section 5.1)
-            DestinyCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(modifier = Modifier.height(6.dp))
+
+            IconButton(
+                onClick = onBackClick,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = pageTitle,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.ExtraBold
+                ),
+                color = MaterialTheme.colorScheme.onBackground
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            when (currentSection) {
+                SettingsSection.ROOT_PREFERENCES -> {
+                    PreferenceRow(
+                        label = stringResource(R.string.pref_account_info),
+                        value = null,
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        onClick = { onSectionChange(SettingsSection.ACCOUNT_INFO) }
+                    )
+                    PreferenceDivider()
+                    PreferenceRow(
+                        label = stringResource(R.string.pref_language),
+                        value = selectedLanguage,
+                        trailingIcon = Icons.AutoMirrored.Filled.CallMade,
+                        onClick = { onOpenPicker(PreferencePickerKind.LANGUAGE) }
+                    )
+                    PreferenceDivider()
+                    PreferenceRow(
+                        label = stringResource(R.string.pref_currency),
+                        value = prefs.currencyLabel,
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        onClick = { onOpenPicker(PreferencePickerKind.CURRENCY) }
+                    )
+                    PreferenceDivider()
+                    PreferenceRow(
+                        label = stringResource(R.string.pref_units),
+                        value = prefs.unitsLabel,
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        onClick = { onOpenPicker(PreferencePickerKind.UNITS) }
+                    )
+                    PreferenceDivider()
+                    PreferenceRow(
+                        label = stringResource(R.string.pref_payment_preferences),
+                        value = prefs.paymentPreferenceLabel,
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        onClick = { onOpenPicker(PreferencePickerKind.PAYMENT) }
+                    )
+                    PreferenceDivider()
+                    PreferenceRow(
+                        label = stringResource(R.string.pref_notifications),
+                        value = if (uiState.notificationPermissionGranted && prefs.notificationsEnabled) stateOn else stateOff,
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        onClick = { onSectionChange(SettingsSection.NOTIFICATIONS) }
+                    )
+                    PreferenceDivider()
+                    PreferenceRow(
+                        label = stringResource(R.string.pref_manage_privacy),
+                        value = null,
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        onClick = { onSectionChange(SettingsSection.MANAGE_PRIVACY) }
+                    )
+                    PreferenceDivider()
+                }
+
+                SettingsSection.ACCOUNT_INFO -> {
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -317,7 +463,7 @@ fun SettingsScreenContent(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(56.dp)
+                                .size(64.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
@@ -334,15 +480,15 @@ fun SettingsScreenContent(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(30.dp)
                                 )
                             }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = userName,
                                 style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
                                 text = userEmail ?: "Not signed in",
@@ -351,6 +497,8 @@ fun SettingsScreenContent(
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(18.dp))
 
                     OutlinedButton(
                         onClick = onToggleProfilePhotoControls,
@@ -365,6 +513,7 @@ fun SettingsScreenContent(
                     }
 
                     if (showProfilePhotoControls) {
+                        Spacer(modifier = Modifier.height(12.dp))
                         DestinyMediaActionRow(
                             cameraPhotosEnabled = prefs.cameraPhotosEnabled,
                             photoAccessRevokedInPhone = isCameraRevoked,
@@ -374,27 +523,52 @@ fun SettingsScreenContent(
                             onOpenPhoneSettings = onOpenAppPermissions
                         )
                     }
+
+                    if (isSignedIn) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        PreferenceDivider()
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        OutlinedButton(
+                            onClick = onSignOut,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp),
+                            shape = RoundedCornerShape(DestinyRadii.Small),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = DestinyThemeTokens.extendedColors.owedRed
+                            )
+                        ) {
+                            Text(stringResource(R.string.settings_sign_out), fontWeight = FontWeight.SemiBold)
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        TextButton(
+                            onClick = { showDeleteConfirmDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.settings_delete_account),
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
-            }
 
-            // Section 4: Permissions and privacy
-            Text(
-                text = stringResource(R.string.settings_section_permissions_privacy),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            // 4.1 Notifications & Category Sub-list
-            DestinyCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SettingsSection.NOTIFICATIONS -> {
                     val notifSwitchChecked = uiState.notificationPermissionGranted && prefs.notificationsEnabled
                     SettingsSwitchRow(
-                        icon = Icons.Default.Notifications,
                         title = stringResource(R.string.settings_notifications_title),
                         subtitle = if (!uiState.notificationPermissionGranted && isNotificationRevoked) {
                             stringResource(R.string.settings_notifications_revoked)
                         } else {
-                            "Trip updates, group messages, expenses, and safety alerts"
+                            "Trip reminders, group messages, expenses, and safety alerts"
                         },
                         checked = notifSwitchChecked,
                         stateOn = stateOn,
@@ -409,9 +583,7 @@ fun SettingsScreenContent(
                             Text(stringResource(R.string.settings_open_notification_settings))
                         }
                     }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
+                    PreferenceDivider()
                     SettingsCategorySwitch(
                         title = stringResource(R.string.settings_notif_cat_trips),
                         checked = prefs.notifTripsReminders,
@@ -419,6 +591,7 @@ fun SettingsScreenContent(
                         stateOff = stateOff,
                         onCheckedChange = { onCategoryChanged(it, null, null, null, null, null) }
                     )
+                    PreferenceDivider()
                     SettingsCategorySwitch(
                         title = stringResource(R.string.settings_notif_cat_journey),
                         checked = prefs.notifJourneyMap,
@@ -426,6 +599,7 @@ fun SettingsScreenContent(
                         stateOff = stateOff,
                         onCheckedChange = { onCategoryChanged(null, it, null, null, null, null) }
                     )
+                    PreferenceDivider()
                     SettingsCategorySwitch(
                         title = stringResource(R.string.settings_notif_cat_chat),
                         checked = prefs.notifGroupChat,
@@ -433,6 +607,7 @@ fun SettingsScreenContent(
                         stateOff = stateOff,
                         onCheckedChange = { onCategoryChanged(null, null, it, null, null, null) }
                     )
+                    PreferenceDivider()
                     SettingsCategorySwitch(
                         title = stringResource(R.string.settings_notif_cat_expenses),
                         checked = prefs.notifExpensesSettlements,
@@ -440,11 +615,11 @@ fun SettingsScreenContent(
                         stateOff = stateOff,
                         onCheckedChange = { onCategoryChanged(null, null, null, it, null, null) }
                     )
-
-                    // Safety Alerts: SOS is always on; non-urgent alerts can be muted
+                    PreferenceDivider()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 60.dp)
                             .semantics(mergeDescendants = true) {
                                 contentDescription = "Safety alerts SOS always on"
                                 stateDescription = stateOn
@@ -455,11 +630,12 @@ fun SettingsScreenContent(
                         Text(
                             text = stringResource(R.string.settings_notif_cat_safety),
                             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.weight(1f)
                         )
                         Switch(checked = true, onCheckedChange = null, enabled = false)
                     }
+                    PreferenceDivider()
                     SettingsCategorySwitch(
                         title = stringResource(R.string.settings_notif_cat_safety_mute_non_urgent),
                         checked = prefs.notifMuteNonUrgentSafety,
@@ -467,6 +643,7 @@ fun SettingsScreenContent(
                         stateOff = stateOff,
                         onCheckedChange = { onCategoryChanged(null, null, null, null, it, null) }
                     )
+                    PreferenceDivider()
                     SettingsCategorySwitch(
                         title = stringResource(R.string.settings_notif_cat_tips),
                         checked = prefs.notifTravelTipsOffers,
@@ -474,15 +651,12 @@ fun SettingsScreenContent(
                         stateOff = stateOff,
                         onCheckedChange = { onCategoryChanged(null, null, null, null, null, it) }
                     )
+                    PreferenceDivider()
                 }
-            }
 
-            // 4.2 Location + 5.7 Map Updates + Camera & Photos
-            DestinyCard {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                SettingsSection.MANAGE_PRIVACY -> {
                     val locationActive = uiState.hasLocationPermission && prefs.locationToggleEnabled
                     SettingsSwitchRow(
-                        icon = Icons.Default.LocationOn,
                         title = stringResource(R.string.settings_location_title),
                         subtitle = if (!uiState.hasLocationPermission) {
                             "Permission needed for Locate me and live checkpoints"
@@ -498,7 +672,7 @@ fun SettingsScreenContent(
                             if (!newVal) showLocationConfirmDialog = true else onToggleLocation(true)
                         }
                     )
-
+                    PreferenceDivider()
                     SettingsCategorySwitch(
                         title = stringResource(R.string.settings_location_sharing_title),
                         checked = prefs.shareLocationDuringJourney,
@@ -506,11 +680,8 @@ fun SettingsScreenContent(
                         stateOff = stateOff,
                         onCheckedChange = onToggleShareLocation
                     )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
+                    PreferenceDivider()
                     SettingsSwitchRow(
-                        icon = Icons.Default.Map,
                         title = stringResource(R.string.settings_map_updates_title),
                         subtitle = "Show live location dot and tracking on the map",
                         checked = prefs.mapUpdatesEnabled,
@@ -520,11 +691,8 @@ fun SettingsScreenContent(
                             if (!newVal) showMapUpdatesConfirmDialog = true else onToggleMapUpdates(true)
                         }
                     )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
+                    PreferenceDivider()
                     SettingsSwitchRow(
-                        icon = Icons.Default.CameraAlt,
                         title = stringResource(R.string.settings_camera_photos_title),
                         subtitle = if (isCameraRevoked) {
                             stringResource(R.string.settings_camera_photos_revoked)
@@ -544,58 +712,25 @@ fun SettingsScreenContent(
                             Text(stringResource(R.string.location_open_app_settings))
                         }
                     }
-                }
-            }
-
-            // 4.3 Privacy and security & 4.4 Manage app permissions
-            DestinyCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SettingsNavigationRow(
-                        icon = Icons.Default.Security,
-                        title = stringResource(R.string.settings_privacy_security_row),
+                    PreferenceDivider()
+                    PreferenceRow(
+                        label = stringResource(R.string.settings_privacy_security_row),
+                        value = null,
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         onClick = onOpenPrivacyAndSecurity
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsNavigationRow(
-                        icon = Icons.Default.Settings,
-                        title = stringResource(R.string.settings_manage_app_permissions_row),
+                    PreferenceDivider()
+                    PreferenceRow(
+                        label = stringResource(R.string.settings_manage_app_permissions_row),
+                        value = null,
+                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         onClick = onOpenAppPermissions
                     )
+                    PreferenceDivider()
                 }
             }
 
-            // 4.5 Account Actions (Unchanged Sign Out & Delete Account logic)
-            if (isSignedIn) {
-                OutlinedButton(
-                    onClick = onSignOut,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp),
-                    shape = RoundedCornerShape(DestinyRadii.Small),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = DestinyThemeTokens.extendedColors.owedRed
-                    )
-                ) {
-                    Text(stringResource(R.string.settings_sign_out), fontWeight = FontWeight.SemiBold)
-                }
-
-                TextButton(
-                    onClick = { showDeleteConfirmDialog = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp)
-                ) {
-                    Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.settings_delete_account),
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 
@@ -682,9 +817,142 @@ fun SettingsScreenContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PreferenceOptionSheet(
+    picker: PreferencePickerKind,
+    selectedLanguage: String,
+    selectedCurrency: String,
+    selectedUnits: String,
+    selectedPayment: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val (title, options, current) = when (picker) {
+        PreferencePickerKind.LANGUAGE -> Triple(
+            stringResource(R.string.pref_language),
+            listOf("English", "हिन्दी", "தமிழ்", "తెలుగు", "ಕನ್ನಡ", "മലയാളം", "বাংলা", "मराठी", "ગુજરાતી", "ਪੰਜਾਬੀ"),
+            selectedLanguage
+        )
+        PreferencePickerKind.CURRENCY -> Triple(
+            stringResource(R.string.pref_currency),
+            listOf("Indian Rupee (₹)", "US Dollar ($)", "British Pound (£)", "Euro (€)"),
+            selectedCurrency
+        )
+        PreferencePickerKind.UNITS -> Triple(
+            stringResource(R.string.pref_units),
+            listOf("Kilometres / Metres", "Miles / Feet"),
+            selectedUnits
+        )
+        PreferencePickerKind.PAYMENT -> Triple(
+            stringResource(R.string.pref_payment_preferences),
+            listOf("UPI & Equal Split", "Cash & Exact Shares", "Card / Bank Settlement"),
+            selectedPayment
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            options.forEach { option ->
+                val isSelected = option == current
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 54.dp)
+                        .clickable { onSelect(option) }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = option,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 16.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                        ),
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                PreferenceDivider()
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun PreferenceRow(
+    label: String,
+    value: String?,
+    trailingIcon: ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 68.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold
+            ),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f)
+        )
+        if (!value.isNullOrBlank()) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End
+            )
+        }
+        Icon(
+            imageVector = trailingIcon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun PreferenceDivider() {
+    HorizontalDivider(
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        thickness = 1.dp
+    )
+}
+
 @Composable
 private fun SettingsSwitchRow(
-    icon: ImageVector,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -695,6 +963,8 @@ private fun SettingsSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 68.dp)
+            .padding(vertical = 12.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = title
                 stateDescription = if (checked) stateOn else stateOff
@@ -702,12 +972,11 @@ private fun SettingsSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground
             )
             Text(
                 text = subtitle,
@@ -730,6 +999,8 @@ private fun SettingsCategorySwitch(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 60.dp)
+            .padding(vertical = 10.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = title
                 stateDescription = if (checked) stateOn else stateOff
@@ -740,45 +1011,23 @@ private fun SettingsCategorySwitch(
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f)
         )
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
-@Composable
-private fun SettingsNavigationRow(
-    icon: ImageVector,
-    title: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
-        )
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Preview(name = "Settings Light", showBackground = true)
+@Preview(name = "Preferences Light", showBackground = true)
 @Composable
 private fun PreviewSettingsLight() {
     DestinyTheme(darkTheme = false) {
         SettingsScreenContent(
             uiState = PermissionUiState(),
+            currentSection = SettingsSection.ROOT_PREFERENCES,
+            onSectionChange = {},
+            selectedLanguage = "English",
+            onOpenPicker = {},
             userName = "Vishnu Bharathi",
             userEmail = "vishnu@destiny.app",
             profilePhotoUri = null,
@@ -801,18 +1050,22 @@ private fun PreviewSettingsLight() {
     }
 }
 
-@Preview(name = "Settings Dark", showBackground = true)
+@Preview(name = "Preferences Dark", showBackground = true)
 @Composable
 private fun PreviewSettingsDark() {
     DestinyTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             SettingsScreenContent(
                 uiState = PermissionUiState(),
+                currentSection = SettingsSection.ROOT_PREFERENCES,
+                onSectionChange = {},
+                selectedLanguage = "English",
+                onOpenPicker = {},
                 userName = "Vishnu Bharathi",
                 userEmail = "vishnu@destiny.app",
                 profilePhotoUri = null,
                 isSignedIn = true,
-                isNotificationRevoked = true,
+                isNotificationRevoked = false,
                 isCameraRevoked = false,
                 onToggleNotifications = {},
                 onOpenNotificationSettings = {},

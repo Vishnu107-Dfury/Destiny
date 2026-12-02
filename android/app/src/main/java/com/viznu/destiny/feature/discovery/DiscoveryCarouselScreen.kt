@@ -44,8 +44,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.viznu.destiny.data.remote.DestinationImageService
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -114,7 +117,6 @@ fun DiscoveryCarouselScreen(
                 }
             }
 
-            val fallbackPlaceImage = allLivePlaces.firstOrNull { !it.imageUrl.isNullOrBlank() }?.imageUrl
             bundle.food.forEachIndexed { idx, dish ->
                 if (existingNames.add(dish.name.trim().lowercase())) {
                     result.add(
@@ -126,7 +128,7 @@ fun DiscoveryCarouselScreen(
                             whyFamous = dish.whyFamous.ifBlank { "Local specialty in $destination" },
                             approxPrice = dish.priceRange,
                             category = DiscoveryCategory.FOOD,
-                            imageUrl = fallbackPlaceImage
+                            imageUrl = null
                         )
                     )
                 }
@@ -143,7 +145,7 @@ fun DiscoveryCarouselScreen(
                             whyFamous = shop.whyFamous,
                             approxPrice = shop.priceRange,
                             category = DiscoveryCategory.SHOPPING,
-                            imageUrl = fallbackPlaceImage
+                            imageUrl = null
                         )
                     )
                 }
@@ -151,7 +153,8 @@ fun DiscoveryCarouselScreen(
 
             bundle.miniItinerary.forEachIndexed { idx, slot ->
                 if (existingNames.add(slot.title.trim().lowercase())) {
-                    val matchedPlaceImg = allLivePlaces.getOrNull(idx)?.imageUrl ?: fallbackPlaceImage
+                    val matchedPlaceImg = allLivePlaces.getOrNull(idx)?.imageUrl
+                        ?: allLivePlaces.firstOrNull { !it.imageUrl.isNullOrBlank() }?.imageUrl
                     result.add(
                         DestinationHighlight(
                             id = "live_exp_${idx}_${slot.slot}",
@@ -166,6 +169,21 @@ fun DiscoveryCarouselScreen(
                     )
                 }
             }
+        }
+
+        // Guarantee Food, Shopping, and Experiences tabs always show destination-relevant content
+        if (result.none { it.category == DiscoveryCategory.FOOD }) {
+            val fallbackFoods = buildFallbackFoodCards(destination)
+            fallbackFoods.forEach { if (existingNames.add(it.name.lowercase())) result.add(it) }
+        }
+        if (result.none { it.category == DiscoveryCategory.SHOPPING }) {
+            val fallbackShops = buildFallbackShoppingCards(destination)
+            fallbackShops.forEach { if (existingNames.add(it.name.lowercase())) result.add(it) }
+        }
+        if (result.none { it.category == DiscoveryCategory.EXPERIENCES }) {
+            val firstPlaceImg = result.firstOrNull { it.category == DiscoveryCategory.PLACES && !it.imageUrl.isNullOrBlank() }?.imageUrl
+            val fallbackExps = buildFallbackExperienceCards(destination, firstPlaceImg)
+            fallbackExps.forEach { if (existingNames.add(it.name.lowercase())) result.add(it) }
         }
         result
     }
@@ -347,6 +365,18 @@ private fun DestinationCard(
     isAdded: Boolean,
     onAddClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val resolvedImageUrl by produceState<String?>(initialValue = item.imageUrl, key1 = item.id, key2 = item.name) {
+        if (value.isNullOrBlank()) {
+            value = DestinationImageService.fetchRealImageUrl(context, item.name, "")
+                ?: when (item.category) {
+                    DiscoveryCategory.FOOD -> DestinationImageService.fetchRealImageUrl(context, item.name.split("&").first().trim(), "")
+                    DiscoveryCategory.SHOPPING -> DestinationImageService.fetchRealImageUrl(context, item.name.split("&").first().trim(), "")
+                    else -> DestinationImageService.fetchRealImageUrl(context, item.destination, "India")
+                }
+        }
+    }
+
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -357,7 +387,7 @@ private fun DestinationCard(
             .clip(RoundedCornerShape(18.dp))
     ) {
         Column {
-            // Photo Header (Coil AsyncImage with category fallback)
+            // Photo Header (Coil AsyncImage with live Wikimedia resolution)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -383,9 +413,9 @@ private fun DestinationCard(
                     tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
                     modifier = Modifier.size(44.dp)
                 )
-                if (!item.imageUrl.isNullOrBlank()) {
+                if (!resolvedImageUrl.isNullOrBlank()) {
                     AsyncImage(
-                        model = item.imageUrl,
+                        model = resolvedImageUrl,
                         contentDescription = item.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -490,6 +520,47 @@ private fun DestinationCard(
         }
     }
 }
+
+private fun buildFallbackFoodCards(destination: String): List<DestinationHighlight> {
+    val key = destination.lowercase()
+    return when {
+        key.contains("chennai") || key.contains("tamil") || key.contains("madurai") -> listOf(
+            DestinationHighlight("fb_f1", destination, "Filter Coffee", "Aromatic South Indian brass-davara decoction coffee served piping hot.", "Signature morning ritual in $destination", "₹40–₹90", DiscoveryCategory.FOOD),
+            DestinationHighlight("fb_f2", destination, "Masala Dosa", "Crisp golden fermented crepe served with lentil sambar & chutneys.", "Beloved tiffin classic", "₹90–₹180", DiscoveryCategory.FOOD),
+            DestinationHighlight("fb_f3", destination, "Jigarthanda", "Chilled almond gum, sarsaparilla, and creamy reduced-milk dessert.", "Iconic Tamil cooler", "₹80–₹140", DiscoveryCategory.FOOD)
+        )
+        key.contains("jaipur") || key.contains("rajasthan") -> listOf(
+            DestinationHighlight("fb_f1", destination, "Dal Baati Churma", "Traditional baked wheat balls with spiced lentil dal & sweet churma.", "Royal feast of Rajasthan", "₹220–₹420", DiscoveryCategory.FOOD),
+            DestinationHighlight("fb_f2", destination, "Pyaaz Kachori", "Crispy pastry filled with caramelized spiced onions.", "Iconic bazaar snack", "₹40–₹80", DiscoveryCategory.FOOD)
+        )
+        else -> listOf(
+            DestinationHighlight("fb_f1", destination, "Masala Dosa", "Crisp golden crepe served with hot sambar and coconut chutney.", "All-time favorite across $destination", "₹80–₹180", DiscoveryCategory.FOOD),
+            DestinationHighlight("fb_f2", destination, "Indian Thali", "Balanced traditional platter with seasonal curries, breads, rice & sweet.", "Sample authentic local flavors", "₹180–₹350", DiscoveryCategory.FOOD),
+            DestinationHighlight("fb_f3", destination, "Masala Chai", "Slow-simmered cardamom & ginger spiced tea in clay cups.", "Evening travel essential", "₹25–₹60", DiscoveryCategory.FOOD)
+        )
+    }
+}
+
+private fun buildFallbackShoppingCards(destination: String): List<DestinationHighlight> {
+    val key = destination.lowercase()
+    return when {
+        key.contains("chennai") || key.contains("tamil") -> listOf(
+            DestinationHighlight("fb_s1", destination, "Kanchipuram Silk", "Handwoven pure mulberry silk sarees & ethnic weaves from T. Nagar.", "Famous heritage textile of Tamil Nadu", "₹1,500–₹12,000", DiscoveryCategory.SHOPPING),
+            DestinationHighlight("fb_s2", destination, "Brass Oil Lamps", "Hand-cast bronze lamps and temple crafts at Poompuhar & Mylapore.", "Timeless artisanal home decor", "₹450–₹3,500", DiscoveryCategory.SHOPPING),
+            DestinationHighlight("fb_s3", destination, "Nilgiri Spices & Coffee", "Estate-roasted Peaberry coffee blends and aromatic spice packs.", "Local foodie souvenir", "₹250–₹800", DiscoveryCategory.SHOPPING)
+        )
+        else -> listOf(
+            DestinationHighlight("fb_s1", destination, "Handloom Textiles", "Regional cotton and silk fabrics crafted by local Indian weavers.", "Authentic craft at $destination Bazaars", "₹400–₹3,000", DiscoveryCategory.SHOPPING),
+            DestinationHighlight("fb_s2", destination, "Indian Spices", "Fragrant cardamom, pepper, and regional masala packs.", "Take home local flavors", "₹200–₹800", DiscoveryCategory.SHOPPING)
+        )
+    }
+}
+
+private fun buildFallbackExperienceCards(destination: String, fallbackImg: String?): List<DestinationHighlight> = listOf(
+    DestinationHighlight("fb_e1", destination, "Morning Heritage Walk", "Explore historic temples, monuments, and bustling morning markets around $destination.", "Morning Experience • Best light", null, DiscoveryCategory.EXPERIENCES, fallbackImg),
+    DestinationHighlight("fb_e2", destination, "Local Food & Bazaar Trail", "Taste street-side snacks, filter chai, and shop handcrafted regional souvenirs.", "Afternoon Experience • Culinary", "₹300–₹600", DiscoveryCategory.EXPERIENCES, fallbackImg),
+    DestinationHighlight("fb_e3", destination, "Golden Hour Sightseeing", "Unwind along scenic waterfronts, viewpoints, or cultural precincts at sunset.", "Evening Experience • Scenic", null, DiscoveryCategory.EXPERIENCES, fallbackImg)
+)
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)

@@ -200,7 +200,7 @@ class DestinationPersonalizationRepository(private val context: Context) {
         forceRefresh: Boolean = false
     ): DestinationPersonalizationBundle = withContext(Dispatchers.IO) {
         val cleanDest = destination.trim()
-        val cacheKey = "cache_in_v2_${cleanDest.lowercase()}_${interests.joinToString("_") { it.name }}"
+        val cacheKey = "cache_in_v3_${cleanDest.lowercase()}_${interests.joinToString("_") { it.name }}"
         if (!forceRefresh) {
             loadCachedBundle(cacheKey)?.let { cached ->
                 if (System.currentTimeMillis() - cached.fetchedAtMillis < 30 * 60 * 1000L) {
@@ -348,16 +348,23 @@ class DestinationPersonalizationRepository(private val context: Context) {
             }
         }
 
+        val regionalDefaults = buildIndianRegionalDiscovery(
+            destination = cleanDest,
+            cityHint = cityHint,
+            stateHint = catalogEntry?.state.orEmpty(),
+            places = fallbackAttractions
+        )
+
         DestinationPersonalizationBundle(
             destination = cleanDest,
             summary = if (exactMatch) catalogEntry?.description ?: "" else "Personalized highlights for $cleanDest.",
             weather = liveWeather,
             carousel = fallbackAttractions,
-            food = emptyList(),
+            food = regionalDefaults.first,
             places = fallbackAttractions,
-            shopping = emptyList(),
+            shopping = regionalDefaults.second,
             updates = emptyList(),
-            miniItinerary = emptyList(),
+            miniItinerary = regionalDefaults.third,
             travelTips = listOf(
                 TravelTip("Weather", liveWeather?.travelSuggestion ?: "Check local weather before heading out in $cleanDest."),
                 TravelTip("Local Explore", "Tap Open on Map on any attraction in $cleanDest to view exact directions.")
@@ -464,7 +471,20 @@ class DestinationPersonalizationRepository(private val context: Context) {
             }
         } ?: mergedPlaces
 
-        return bundle.copy(carousel = enrichedCarousel, places = enrichedPlaces)
+        val regionalFallback = buildIndianRegionalDiscovery(
+            destination = bundle.destination,
+            cityHint = effectiveCity,
+            stateHint = catalogEntry?.state.orEmpty(),
+            places = enrichedPlaces
+        )
+
+        return bundle.copy(
+            carousel = enrichedCarousel,
+            places = enrichedPlaces,
+            food = bundle.food.ifEmpty { regionalFallback.first },
+            shopping = bundle.shopping.ifEmpty { regionalFallback.second },
+            miniItinerary = bundle.miniItinerary.ifEmpty { regionalFallback.third }
+        )
     }
 
     suspend fun fetchSurprise(
@@ -997,6 +1017,84 @@ class DestinationPersonalizationRepository(private val context: Context) {
         code <= 77 -> "Snowy" to false
         code <= 82 -> "Rain Showers" to true
         else -> "Thunderstorms" to true
+    }
+
+    private fun buildIndianRegionalDiscovery(
+        destination: String,
+        cityHint: String,
+        stateHint: String,
+        places: List<DestinationPlaceItem>
+    ): Triple<List<FoodRecommendation>, List<ShoppingRecommendation>, List<MiniItinerarySlot>> {
+        val key = "$destination $cityHint $stateHint".lowercase()
+        val areaLabel = cityHint.ifBlank { destination }
+
+        val foods = when {
+            key.contains("chennai") || key.contains("tamil") || key.contains("madurai") || key.contains("ooty") || key.contains("pondicherry") -> listOf(
+                FoodRecommendation("f_1", "Madras Filter Coffee", "Rich brass-davara decoction coffee served frothy at iconic local sabhas & tiffin centres.", areaLabel, "Authentic South Indian morning ritual in $areaLabel", "₹40–₹90", isVegetarian = true, category = "Beverage"),
+                FoodRecommendation("f_2", "Ghee Roast Dosa & Sambar", "Crisp golden fermented crepe served with spiced lentil sambar and three chutneys.", areaLabel, "Signature $areaLabel breakfast favorite", "₹90–₹180", isVegetarian = true, category = "Tiffin"),
+                FoodRecommendation("f_3", "Chettinad Masala & Parotta", "Flaky layered parotta paired with aromatic star-anise spiced Chettinad gravy.", areaLabel, "Famous Tamil Nadu regional specialty", "₹180–₹350", isVegetarian = false, isNonVeg = true, category = "Main Course"),
+                FoodRecommendation("f_4", "Jigarthanda", "Chilled almond-gum, sarsaparilla syrup, and thickened milk dessert.", areaLabel, "Beloved South Indian street cooler", "₹80–₹140", isVegetarian = true, category = "Dessert")
+            )
+            key.contains("kerala") || key.contains("munnar") || key.contains("kochi") || key.contains("alleppey") -> listOf(
+                FoodRecommendation("f_1", "Malabar Parotta & Vegetable Stew", "Flaky flatbread simmered with mild coconut milk, curry leaves, and whole spices.", areaLabel, "Classic Kerala comfort pairing", "₹150–₹280", isVegetarian = true),
+                FoodRecommendation("f_2", "Appam with Coconut Stew", "Lacy fermented rice hoppers with soft centers and fragrant stew.", areaLabel, "Iconic coastal breakfast in $areaLabel", "₹120–₹240", isVegetarian = true),
+                FoodRecommendation("f_3", "Banana Chips & Unniyappam", "Crisp Nendran banana chips fried in pure coconut oil.", areaLabel, "Fresh artisan market snack", "₹100–₹220", isVegetarian = true)
+            )
+            key.contains("jaipur") || key.contains("udaipur") || key.contains("rajasthan") || key.contains("jodhpur") -> listOf(
+                FoodRecommendation("f_1", "Dal Baati Churma", "Baked wheat baatis dipped in ghee, spicy five-lentil dal, and sweet churma.", areaLabel, "Royal Rajasthani feast of $areaLabel", "₹220–₹420", isVegetarian = true),
+                FoodRecommendation("f_2", "Pyaaz Kachori", "Flaky pastry stuffed with caramelized spiced onions and tamarind chutney.", areaLabel, "Famous Rajasthani street snack", "₹40–₹80", isVegetarian = true),
+                FoodRecommendation("f_3", "Mawa Ghewar", "Crisp honeycomb sweet soaked in saffron syrup and topped with rabri.", areaLabel, "Traditional heritage dessert", "₹120–₹300", isVegetarian = true)
+            )
+            key.contains("goa") -> listOf(
+                FoodRecommendation("f_1", "Goan Fish Curry & Rice", "Tangy coconut-tamarind masala simmered with fresh coastal catch.", areaLabel, "Soul food of Goa", "₹250–₹480", isVegetarian = false, isNonVeg = true),
+                FoodRecommendation("f_2", "Goan Bebinca", "Layered spiced coconut-milk baked pudding topped with nutmeg.", areaLabel, "Classic Goan dessert", "₹150–₹250", isVegetarian = true)
+            )
+            key.contains("delhi") || key.contains("agra") -> listOf(
+                FoodRecommendation("f_1", "Chandni Chowk Chole Bhature", "Puffy golden bhature served alongside slow-cooked spiced chickpeas & pickle.", areaLabel, "Iconic Old Delhi breakfast", "₹100–₹200", isVegetarian = true),
+                FoodRecommendation("f_2", "Dilli Aloo Chaat", "Crisp fried potato cubes tossed in tangy tamarind, mint, and roasted cumin.", areaLabel, "Classic North Indian street food", "₹60–₹130", isVegetarian = true),
+                FoodRecommendation("f_3", "Kulhad Chai & Jalebi", "Warm saffron-cardamom jalebis paired with clay-cup masala chai.", areaLabel, "Evening bazaar staple", "₹70–₹150", isVegetarian = true)
+            )
+            key.contains("mumbai") || key.contains("pune") -> listOf(
+                FoodRecommendation("f_1", "Mumbai Vada Pav", "Spiced potato fritter inside soft ladi pav with garlic peanut chutney.", areaLabel, "Signature street bite of Maharashtra", "₹25–₹60", isVegetarian = true),
+                FoodRecommendation("f_2", "Butter Pav Bhaji", "Slow-mashed spiced vegetable medley served with toasted buttered pav.", areaLabel, "Late-evening promenade favorite", "₹120–₹220", isVegetarian = true)
+            )
+            else -> listOf(
+                FoodRecommendation("f_1", "Local Masala Dosa & Filter Chai", "Crisp golden south/central Indian tiffin favorite paired with brewed spices.", areaLabel, "Popular morning specialty near $areaLabel", "₹80–₹180", isVegetarian = true),
+                FoodRecommendation("f_2", "Regional Thali Platter", "Complete balanced platter featuring seasonal curries, breads, rice, and sweet.", areaLabel, "Best way to sample authentic $areaLabel flavors", "₹180–₹360", isVegetarian = true),
+                FoodRecommendation("f_3", "Indian Street Chaat & Lassi", "Tangy, crunchy street chaat followed by thick earthen-pot sweet lassi.", areaLabel, "Classic evening walk treat", "₹70–₹150", isVegetarian = true)
+            )
+        }
+
+        val shops = when {
+            key.contains("chennai") || key.contains("tamil") -> listOf(
+                ShoppingRecommendation("s_1", "Kanchipuram & Cotton Sarees", "Pure mulberry silk and breathable handloom cottons woven by Tamil artisans.", "T. Nagar & Mylapore Bazaars", "₹1,200–₹12,000"),
+                ShoppingRecommendation("s_2", "Brass Kuthuvilakku & Temple Crafts", "Hand-cast bronze lamps and Poompuhar handicraft decor.", "Poompuhar Emporium & Luz Corner", "₹450–₹3,500"),
+                ShoppingRecommendation("s_3", "Roasted Filter Coffee & Spices", "Freshly ground Peaberry-chicory blends and Nilgiri aromatic oils.", "Mylapore Tank Market", "₹250–₹800")
+            )
+            key.contains("jaipur") || key.contains("rajasthan") -> listOf(
+                ShoppingRecommendation("s_1", "Block-Print Textiles & Mojari", "Hand-stamped indigo/crimson cotton prints and embroidered leather jutis.", "Johari & Bapu Bazaar", "₹400–₹2,500"),
+                ShoppingRecommendation("s_2", "Jaipur Blue Pottery", "Kiln-fired quartz craft painted with floral turquoise motifs.", "Amer Road & Mirza Ismail Rd", "₹300–₹2,000")
+            )
+            key.contains("kerala") -> listOf(
+                ShoppingRecommendation("s_1", "Malabar Black Pepper & Cardamom", "Estate-fresh aromatic spice packs direct from Kerala hills.", "Local Spice Bazaars", "₹200–₹900"),
+                ShoppingRecommendation("s_2", "Kasavu Handloom Cotton", "Iconic gold-bordered off-white Kerala handloom weaves.", "City Handloom Emporium", "₹650–₹3,000")
+            )
+            else -> listOf(
+                ShoppingRecommendation("s_1", "Handloom Textiles & Craft", "Authentic regional weaves, shawls, and artisanal souvenirs from $areaLabel.", "$areaLabel Main Market", "₹350–₹2,500"),
+                ShoppingRecommendation("s_2", "Indian Spices & Herbal Tea", "Freshly packed regional masala blends, Darjeeling/Nilgiri tea & snacks.", "$areaLabel Heritage Bazaar", "₹200–₹800"),
+                ShoppingRecommendation("s_3", "Brass & Wood Handicrafts", "Traditional handmade decor pieces crafted by local Indian artisans.", "Government Craft Emporium", "₹400–₹2,200")
+            )
+        }
+
+        val firstPlace = places.getOrNull(0)?.name ?: destination
+        val secondPlace = places.getOrNull(1)?.name ?: "Old Town & Heritage Quarter"
+        val experiences = listOf(
+            MiniItinerarySlot("Morning", "Sunrise Walk at $firstPlace", "Start early to beat crowds, capture golden morning light, and explore local architecture in $areaLabel.", "Heritage & Views"),
+            MiniItinerarySlot("Afternoon", "Local Culinary & Market Trail", "Sample authentic dishes like ${foods.firstOrNull()?.name ?: "regional specialties"} and browse artisan shops nearby.", "Food & Culture"),
+            MiniItinerarySlot("Evening", "Golden Hour at $secondPlace", "Unwind during twilight around $secondPlace with street snacks, music, and evening photography.", "Local Vibe")
+        )
+
+        return Triple(foods, shops, experiences)
     }
 
     private fun saveCachedBundle(key: String, bundle: DestinationPersonalizationBundle) {

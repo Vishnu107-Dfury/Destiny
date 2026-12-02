@@ -368,7 +368,7 @@ fun HomeScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(DestinySpacing.xl)
                 ) {
-                    // 1. BIG HERO CAROUSEL WITH FLOATING PILLS OVERLAID ON THE IMAGE
+                    // 1. BIG HERO CAROUSEL (with 72.dp top clearance for the continuously floating pills)
                     item {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             val hasSelectedDest = activeTrip != null || pState.activeTripState.isActive
@@ -475,25 +475,6 @@ fun HomeScreen(
                                     }
                                 }
                             }
-
-                            // Floating pills overlaid inside the top edge of the carousel above the image
-                            DestinyQuickActionPills(
-                                onPlanTripClick = { onCreateTripClick("") },
-                                onSharedExpensesClick = onOpenSharedExpenses,
-                                onExploreClick = onOpenExploreIndia,
-                                onDiscoveryClick = onOpenDiscovery,
-                                onTodoClick = onOpenTodoList,
-                                onTravelAssistanceClick = onOpenAiChat,
-                                weatherLabel = liveWeather?.let { "${it.currentTemp}°C" } ?: "Weather",
-                                weatherTemp = liveWeather?.currentTemp,
-                                weatherCondition = liveWeather?.condition.orEmpty(),
-                                rainProbability = liveWeather?.rainProbability ?: 0,
-                                windSpeedKm = liveWeather?.windSpeedKm ?: 0,
-                                onWeatherClick = { showWeatherDialog = true },
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(top = 8.dp)
-                            )
                         }
                     }
 
@@ -698,6 +679,25 @@ fun HomeScreen(
                     }
                 }
             }
+
+            // Floating quick-action pills pinned at top while scrolling Home
+            DestinyQuickActionPills(
+                onPlanTripClick = { onCreateTripClick("") },
+                onSharedExpensesClick = onOpenSharedExpenses,
+                onExploreClick = onOpenExploreIndia,
+                onDiscoveryClick = onOpenDiscovery,
+                onTodoClick = onOpenTodoList,
+                onTravelAssistanceClick = onOpenAiChat,
+                weatherLabel = liveWeather?.let { "${it.currentTemp}°C" } ?: "Weather",
+                weatherTemp = liveWeather?.currentTemp,
+                weatherCondition = liveWeather?.condition.orEmpty(),
+                rainProbability = liveWeather?.rainProbability ?: 0,
+                windSpeedKm = liveWeather?.windSpeedKm ?: 0,
+                onWeatherClick = { showWeatherDialog = true },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp)
+            )
 
             DestinyBottomNav(
                 selectedIndex = 0,

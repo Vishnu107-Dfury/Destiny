@@ -42,12 +42,11 @@
     <string name="location_perm_permanently_denied">Location access was permanently denied. Open app settings if you would like live map updates.</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Preferences</string>
+    <string name="settings_title">Settings and Preference</string>
     <string name="pref_account_info">Account Info</string>
     <string name="pref_language">Language</string>
     <string name="pref_currency">Currency</string>
     <string name="pref_units">Units</string>
-    <string name="pref_payment_preferences">Payment preferences</string>
     <string name="pref_notifications">Notifications</string>
     <string name="pref_manage_privacy">Manage privacy</string>
     <string name="settings_section_permissions_privacy">Permissions and privacy</string>

@@ -931,6 +931,30 @@ fun ModeOptionCard(
 }
 
 @Composable
+fun DestinyBackButton(
+    onClick: () -> Unit,
+    contentDescription: String = "Back",
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.size(44.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
 fun DestinyTopAppBar(
     title: String,
     onBackClick: (() -> Unit)? = null,
@@ -942,21 +966,13 @@ fun DestinyTopAppBar(
             .fillMaxWidth()
             .background(Color.Transparent)
             .statusBarsPadding()
-            .height(56.dp)
-            .padding(horizontal = DestinySpacing.sm),
+            .height(58.dp)
+            .padding(horizontal = DestinySpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBackClick != null) {
-            IconButton(
-                onClick = onBackClick,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
-            }
+            DestinyBackButton(onClick = onBackClick)
+            Spacer(modifier = Modifier.width(DestinySpacing.sm))
         } else {
             Spacer(modifier = Modifier.width(DestinySpacing.sm))
         }

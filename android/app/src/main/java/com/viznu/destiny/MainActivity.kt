@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import coil.Coil
 import coil.ImageLoader
 import com.viznu.destiny.navigation.DestinyNavHost
+import com.viznu.destiny.permissions.DestinyNotificationMonitor
+import com.viznu.destiny.permissions.PermissionManager
 import com.viznu.destiny.services.worker.WidgetRefreshWorker
 import com.viznu.destiny.ui.theme.DestinyTheme
 import okhttp3.OkHttpClient
@@ -37,8 +39,10 @@ class MainActivity : ComponentActivity() {
                 .build()
         )
 
-        // Schedule periodic widget data refresh (every 30 min)
+        // Schedule periodic widget data refresh (every 30 min) and live background notification monitor
         WidgetRefreshWorker.enqueue(this)
+        PermissionManager.getInstance(applicationContext).syncNotificationChannels()
+        DestinyNotificationMonitor.start(applicationContext)
 
         setContent {
             DestinyTheme {

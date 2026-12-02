@@ -279,7 +279,7 @@ fun HomeScreen(
                     Triple("Bills & Records", Icons.AutoMirrored.Filled.ReceiptLong) { onOpenBillsRecords() },
                     Triple("Emergency SOS", Icons.Default.Sos) { onOpenEmergencySos() },
                     Triple("Travel History", Icons.Default.History) { onOpenTravelHistory() },
-                    Triple("Settings", Icons.Default.Settings) { onOpenSettingsClick() },
+                    Triple("Settings and Preference", Icons.Default.Settings) { onOpenSettingsClick() },
                     Triple("Help & Support", Icons.AutoMirrored.Filled.HelpOutline) { showHelpDialog = true }
                 )
 

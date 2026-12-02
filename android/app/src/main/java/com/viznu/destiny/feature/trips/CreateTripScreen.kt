@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -65,6 +66,7 @@ import com.viznu.destiny.data.ai.TransportMode
 import com.viznu.destiny.domain.model.IndiaDestinationsCatalog
 import com.viznu.destiny.domain.model.Trip
 import com.viznu.destiny.domain.model.TripCategory
+import com.viznu.destiny.ui.components.DestinyBackButton
 import com.viznu.destiny.ui.components.DestinyCard
 import com.viznu.destiny.ui.components.DestinyPrimaryButton
 import com.viznu.destiny.ui.components.FinzoMascot
@@ -128,15 +130,10 @@ fun CreateTripScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    DestinyBackButton(
                         onClick = { if (currentStep > 1) currentStep-- else onBackClick() }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "Plan Your Trip",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

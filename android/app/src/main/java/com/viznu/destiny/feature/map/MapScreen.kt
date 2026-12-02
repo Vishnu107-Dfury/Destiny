@@ -824,7 +824,7 @@ private fun DestinyStreetRouteMapCard(
         }
         runCatching { context.startActivity(intent) }.onFailure {
             val webPano = Uri.parse("https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=$targetLat,$targetLon")
-            context.startActivity(Intent(Intent.ACTION_VIEW, webPano))
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, webPano)) }
         }
     }
 
@@ -832,7 +832,7 @@ private fun DestinyStreetRouteMapCard(
         val oEnc = URLEncoder.encode("$origin, India", "UTF-8")
         val dEnc = URLEncoder.encode("$destination, India", "UTF-8")
         val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&origin=$oEnc&destination=$dEnc&travelmode=${selectedTransport.googleMode}")
-        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
     }
 
     Surface(

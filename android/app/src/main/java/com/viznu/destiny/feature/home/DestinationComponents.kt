@@ -1462,8 +1462,14 @@ fun FamousPlacesSection(
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .border(1.dp, Color(0xFF27272A), RoundedCornerShape(8.dp))
                                 .clickable {
-                                    val uri = Uri.parse("geo:0,0?q=${Uri.encode("${place.name}, $destination")}")
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                    val encodedQuery = Uri.encode("${place.name}, $destination")
+                                    val geoUri = Uri.parse("geo:0,0?q=$encodedQuery")
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
+                                    }.onFailure {
+                                        val webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$encodedQuery")
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, webUri)) }
+                                    }
                                 }
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1940,8 +1946,14 @@ fun PlaceDetailDialog(
                 DestinyPrimaryButton(
                     text = "Open on Interactive Map",
                     onClick = {
-                        val uri = Uri.parse("geo:0,0?q=${Uri.encode("${place.name}, $destination")}")
-                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        val encodedQuery = Uri.encode("${place.name}, $destination")
+                        val geoUri = Uri.parse("geo:0,0?q=$encodedQuery")
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
+                        }.onFailure {
+                            val webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$encodedQuery")
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, webUri)) }
+                        }
                     }
                 )
             }

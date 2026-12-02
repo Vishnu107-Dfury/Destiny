@@ -704,6 +704,15 @@ fun DestinyNavHost(
                     },
                     onBackClick = { navController.popBackStack() }
                 )
+            } else {
+                NavFallbackEmptyScreen(
+                    title = "Trip Hub",
+                    emptyTitle = "No active trip selected",
+                    emptyDescription = "Plan a new trip or join a friend's trip to unlock Trip Hub.",
+                    buttonText = "Plan a Trip",
+                    onAction = { navController.navigate(Screen.TravelModeSelection.route) },
+                    onBackClick = { navController.popBackStack() }
+                )
             }
         }
 
@@ -787,6 +796,15 @@ fun DestinyNavHost(
                     },
                     onBackClick = { navController.popBackStack() }
                 )
+            } else {
+                NavFallbackEmptyScreen(
+                    title = "Expense Details",
+                    emptyTitle = "Expense not found",
+                    emptyDescription = "This expense may have been deleted or belongs to another trip.",
+                    buttonText = "Back",
+                    onAction = { navController.popBackStack() },
+                    onBackClick = { navController.popBackStack() }
+                )
             }
         }
 
@@ -819,6 +837,15 @@ fun DestinyNavHost(
                     onAddPerson = { name, invest -> scope.launch { repository.addManualParticipant(activeTripId, name, invest) } },
                     onBackClick = { navController.popBackStack() }
                 )
+            } else {
+                NavFallbackEmptyScreen(
+                    title = "Group Invite",
+                    emptyTitle = "No active trip",
+                    emptyDescription = "Create or join a trip first before inviting travel companions.",
+                    buttonText = "Plan a Trip",
+                    onAction = { navController.navigate(Screen.TravelModeSelection.route) },
+                    onBackClick = { navController.popBackStack() }
+                )
             }
         }
 
@@ -826,6 +853,7 @@ fun DestinyNavHost(
 
         composable(Screen.Itinerary.route) {
             if (activeTrip != null) {
+                val pState by personalizationViewModel.uiState.collectAsState()
                 ItineraryScreen(
                     tripId = activeTripId,
                     tripName = activeTrip.name,
@@ -837,7 +865,43 @@ fun DestinyNavHost(
                     onDeleteActivity = { itemId ->
                         scope.launch { repository.deleteItineraryItem(itemId) }
                     },
-                    onGenerateAiPlan = { /* Phase 8: Cloud Function call */ },
+                    onGenerateAiPlan = {
+                        scope.launch {
+                            val slots = pState.bundle?.miniItinerary.orEmpty()
+                            if (slots.isNotEmpty()) {
+                                slots.forEachIndexed { idx, slot ->
+                                    val timeStr = when (slot.slot.lowercase()) {
+                                        "morning" -> "08:30 AM"
+                                        "afternoon" -> "01:30 PM"
+                                        else -> "06:00 PM"
+                                    }
+                                    repository.addItineraryItem(
+                                        ItineraryItem(
+                                            id = "itin_ai_${System.currentTimeMillis()}_$idx",
+                                            tripId = activeTripId,
+                                            dayNumber = 1,
+                                            time = timeStr,
+                                            title = slot.title,
+                                            description = slot.description,
+                                            estimatedCost = 0.0,
+                                            category = slot.category
+                                        )
+                                    )
+                                }
+                            } else {
+                                personalizationViewModel.activateDestination(destination = destination.ifBlank { activeTrip.destination })
+                            }
+                        }
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            } else {
+                NavFallbackEmptyScreen(
+                    title = "Itinerary",
+                    emptyTitle = "No active trip",
+                    emptyDescription = "Plan a trip to start building your day-by-day schedule.",
+                    buttonText = "Plan a Trip",
+                    onAction = { navController.navigate(Screen.TravelModeSelection.route) },
                     onBackClick = { navController.popBackStack() }
                 )
             }
@@ -880,24 +944,98 @@ fun DestinyNavHost(
         }
 
         composable(Screen.Weather.route) {
-            val currentWeather = weather
-            if (currentWeather != null) {
-                WeatherScreen(
-                    weather = currentWeather,
-                    onBackClick = { navController.popBackStack() },
-                    onRefreshClick = { /* Phase 8: API refresh */ }
+            val pState by personalizationViewModel.uiState.collectAsState()
+            val liveW = pState.bundle?.weather ?: pState.standaloneWeather
+            val targetLoc = destination.ifBlank { pState.activeTripState.destination.ifBlank { "Chennai, India" } }
+            androidx.compose.runtime.LaunchedEffect(targetLoc, liveW == null) {
+                if (liveW == null && weather == null) {
+                    personalizationViewModel.refreshWeather(targetLoc)
+                }
+            }
+            val currentWeather = weather ?: if (liveW != null) {
+                com.viznu.destiny.domain.model.WeatherForecast(
+                    location = liveW.location,
+                    currentTemp = liveW.currentTemp,
+                    condition = liveW.condition,
+                    rainProbability = liveW.rainProbability,
+                    windSpeedKm = liveW.windSpeedKm,
+                    humidityPct = liveW.humidityPct,
+                    alert = if (liveW.rainProbability >= 50) liveW.travelSuggestion else null,
+                    finzoMood = if (liveW.rainProbability >= 50) com.viznu.destiny.ui.components.FinzoMood.RAINY else com.viznu.destiny.ui.components.FinzoMood.SUNNY,
+                    forecastDays = liveW.dailySlots.mapIndexed { idx, slot ->
+                        com.viznu.destiny.domain.model.DailyWeather(
+                            date = java.time.LocalDate.now().plusDays(idx.toLong()),
+                            dayName = slot.dayLabel,
+                            tempMax = slot.maxTemp,
+                            tempMin = slot.minTemp,
+                            condition = slot.condition,
+                            rainProb = slot.rainProbability
+                        )
+                    },
+                    lastUpdated = "Live Open-Meteo"
+                )
+            } else {
+                com.viznu.destiny.domain.model.WeatherForecast(
+                    location = targetLoc,
+                    currentTemp = 27,
+                    condition = "Partly Cloudy",
+                    rainProbability = 15,
+                    windSpeedKm = 12,
+                    humidityPct = 65,
+                    alert = null,
+                    finzoMood = com.viznu.destiny.ui.components.FinzoMood.SUNNY,
+                    forecastDays = listOf(
+                        com.viznu.destiny.domain.model.DailyWeather(
+                            date = java.time.LocalDate.now(),
+                            dayName = "Today",
+                            tempMax = 30,
+                            tempMin = 24,
+                            condition = "Partly Cloudy",
+                            rainProb = 15
+                        )
+                    ),
+                    lastUpdated = "Updating..."
                 )
             }
+            WeatherScreen(
+                weather = currentWeather,
+                onBackClick = { navController.popBackStack() },
+                onRefreshClick = { personalizationViewModel.refreshWeather(targetLoc) }
+            )
         }
 
         composable(Screen.BudgetAdvisor.route) {
-            val currentInsight = budgetInsight
-            if (currentInsight != null) {
-                BudgetAdvisorScreen(
-                    insight = currentInsight,
-                    onBackClick = { navController.popBackStack() }
+            val totalBudget = activeTrip?.budget ?: wallet?.totalContributed ?: 5000.0
+            val totalSpent = expenses.sumOf { it.amount }
+            val days = (activeTrip?.durationDays ?: 1L).coerceAtLeast(1L).toDouble()
+            val dailyLimit = totalBudget / days
+            val burnRate = totalSpent / 1.0
+            val isOverspend = burnRate > dailyLimit || totalSpent > totalBudget * 0.85
+            val currentInsight = budgetInsight ?: com.viznu.destiny.domain.model.BudgetInsight(
+                tripId = activeTripId,
+                totalBudget = totalBudget,
+                totalSpent = totalSpent,
+                projectedTotalSpend = maxOf(totalSpent, burnRate * days),
+                dailySpendLimit = dailyLimit,
+                currentDailyBurnRate = burnRate,
+                isOverspendingRisk = isOverspend,
+                suggestions = listOf(
+                    com.viznu.destiny.domain.model.BudgetSuggestion(
+                        title = "Track Cash In & Cash Out Live",
+                        description = "Record shared food and transport bills inside Shared Expenses so everyone stays within the ₹${dailyLimit.toInt()}/day target.",
+                        potentialSavings = (totalBudget * 0.10).coerceAtLeast(200.0)
+                    ),
+                    com.viznu.destiny.domain.model.BudgetSuggestion(
+                        title = "Keep Own Expenses Separate",
+                        description = "Use the Own Expense option inside Cash Out for personal purchases so group averages remain fair.",
+                        potentialSavings = null
+                    )
                 )
-            }
+            )
+            BudgetAdvisorScreen(
+                insight = currentInsight,
+                onBackClick = { navController.popBackStack() }
+            )
         }
 
         composable(
@@ -988,7 +1126,8 @@ fun DestinyNavHost(
             currentRoute != Screen.PermissionsRoute.route &&
             currentRoute != Screen.Settings.route &&
             currentRoute != Screen.LanguageSelection.route &&
-            currentRoute != Screen.Loading.route
+            currentRoute != Screen.Loading.route &&
+            currentRoute != Screen.GroupChat.route
         ) {
             var containerSize by remember { mutableStateOf(IntSize.Zero) }
             var fabOffsetX by remember { mutableFloatStateOf(0f) }
@@ -1041,6 +1180,40 @@ fun DestinyNavHost(
                 onSelectDestination = { dest -> personalizationViewModel.activateDestination(dest) },
                 onApplyUpdate = { action -> scope.launch { handleFinzoUpdate(action) } },
                 onDismiss = { showGlobalAiChat = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun NavFallbackEmptyScreen(
+    title: String,
+    emptyTitle: String,
+    emptyDescription: String,
+    buttonText: String,
+    onAction: () -> Unit,
+    onBackClick: () -> Unit
+) {
+    androidx.compose.material3.Scaffold(
+        topBar = {
+            com.viznu.destiny.ui.components.DestinyTopAppBar(
+                title = title,
+                onBackClick = onBackClick
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            com.viznu.destiny.ui.components.DestinyEmptyState(
+                title = emptyTitle,
+                description = emptyDescription,
+                buttonText = buttonText,
+                onButtonClick = onAction
             )
         }
     }

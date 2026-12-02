@@ -153,8 +153,6 @@ fun DiscoveryCarouselScreen(
 
             bundle.miniItinerary.forEachIndexed { idx, slot ->
                 if (existingNames.add(slot.title.trim().lowercase())) {
-                    val matchedPlaceImg = allLivePlaces.getOrNull(idx)?.imageUrl
-                        ?: allLivePlaces.firstOrNull { !it.imageUrl.isNullOrBlank() }?.imageUrl
                     result.add(
                         DestinationHighlight(
                             id = "live_exp_${idx}_${slot.slot}",
@@ -164,7 +162,7 @@ fun DiscoveryCarouselScreen(
                             whyFamous = "${slot.slot} experience • ${slot.category}",
                             approxPrice = null,
                             category = DiscoveryCategory.EXPERIENCES,
-                            imageUrl = matchedPlaceImg
+                            imageUrl = null
                         )
                     )
                 }
@@ -336,7 +334,12 @@ fun DiscoveryCarouselScreen(
             ) {
                 Column {
                     Text(
-                        text = "Why ${activeCategory.displayName} Matter",
+                        text = when (activeCategory) {
+                            DiscoveryCategory.PLACES -> "About Famous Places"
+                            DiscoveryCategory.FOOD -> "About Local Cuisine"
+                            DiscoveryCategory.SHOPPING -> "Local Shopping Guide"
+                            DiscoveryCategory.EXPERIENCES -> "About Local Experiences"
+                        },
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -368,12 +371,42 @@ private fun DestinationCard(
     val context = LocalContext.current
     val resolvedImageUrl by produceState<String?>(initialValue = item.imageUrl, key1 = item.id, key2 = item.name) {
         if (value.isNullOrBlank()) {
-            value = DestinationImageService.fetchRealImageUrl(context, item.name, "")
-                ?: when (item.category) {
-                    DiscoveryCategory.FOOD -> DestinationImageService.fetchRealImageUrl(context, item.name.split("&").first().trim(), "")
-                    DiscoveryCategory.SHOPPING -> DestinationImageService.fetchRealImageUrl(context, item.name.split("&").first().trim(), "")
-                    else -> DestinationImageService.fetchRealImageUrl(context, item.destination, "India")
+            val queries = when (item.category) {
+                DiscoveryCategory.FOOD -> listOf(
+                    item.name,
+                    item.name.split("&").first().trim(),
+                    "Masala dosa",
+                    "Indian thali"
+                )
+                DiscoveryCategory.SHOPPING -> {
+                    val lower = item.name.lowercase()
+                    when {
+                        lower.contains("silk") || lower.contains("saree") -> listOf("Kanchipuram silk sari", "Sari", "Indian silk")
+                        lower.contains("brass") || lower.contains("lamp") -> listOf("Diya oil lamp", "Brass lamp India")
+                        lower.contains("coffee") || lower.contains("spice") -> listOf("Indian spices", "Filter coffee", "Cardamom India")
+                        lower.contains("pottery") -> listOf("Blue pottery Jaipur", "Indian pottery")
+                        else -> listOf(item.name, "Indian handicraft", "Handloom textile")
+                    }
                 }
+                DiscoveryCategory.EXPERIENCES -> {
+                    val city = item.destination.substringAfter(",", item.destination).trim()
+                        .ifBlank { item.destination }
+                    val lower = item.name.lowercase()
+                    when {
+                        lower.contains("food") || lower.contains("market") -> listOf("$city market", "Indian street food", "Bazaar India")
+                        lower.contains("sunrise") || lower.contains("walk") -> listOf("Kapaleeshwarar Temple Chennai", "Marina Beach Chennai", "$city India landmark")
+                        else -> listOf("Marina Beach Chennai", "India heritage temple", "$city India")
+                    }
+                }
+                DiscoveryCategory.PLACES -> listOf(item.name, item.destination)
+            }
+            for (q in queries.distinct()) {
+                val hit = DestinationImageService.fetchRealImageUrl(context, q, "")
+                if (!hit.isNullOrBlank()) {
+                    value = hit
+                    break
+                }
+            }
         }
     }
 

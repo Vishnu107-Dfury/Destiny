@@ -328,7 +328,7 @@ fun EmergencySosScreen(
                 TextButton(
                     onClick = {
                         pendingCallTarget = null
-                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
                     }
                 ) { Text("Call Now", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold) }
             },
@@ -353,7 +353,7 @@ fun EmergencySosScreen(
                         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${target.phone}")).apply {
                             putExtra("sms_body", fullMsg)
                         }
-                        context.startActivity(intent)
+                        runCatching { context.startActivity(intent) }
                     }
                 ) { Text("Open SMS App", color = Color(0xFFA78BFA), fontWeight = FontWeight.Bold) }
             },

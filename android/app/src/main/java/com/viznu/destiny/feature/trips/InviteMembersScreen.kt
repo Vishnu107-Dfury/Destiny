@@ -219,7 +219,7 @@ fun InviteMembersScreen(
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, shareText)
                     }
-                    context.startActivity(Intent.createChooser(intent, "Share Trip Invite"))
+                    runCatching { context.startActivity(Intent.createChooser(intent, "Share Trip Invite")) }
                 }
             )
             Spacer(modifier = Modifier.height(8.dp))

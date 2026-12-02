@@ -285,15 +285,6 @@ fun TripHubScreen(
                     DestinySecondaryButton(text = "Itinerary", leadingIcon = Icons.Default.Schedule, onClick = onOpenItineraryClick)
                 }
                 Box(modifier = Modifier.weight(1f)) {
-                    DestinySecondaryButton(text = "Discovery", leadingIcon = Icons.Default.Explore, onClick = onOpenDiscoveryClick)
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(modifier = Modifier.weight(1f)) {
-                    DestinySecondaryButton(text = "Weather", leadingIcon = Icons.Default.Cloud, onClick = onOpenWeatherClick)
-                }
-                Box(modifier = Modifier.weight(1f)) {
                     DestinySecondaryButton(text = "Budget AI", leadingIcon = Icons.Default.Savings, onClick = onOpenBudgetAdvisorClick)
                 }
             }
@@ -302,18 +293,15 @@ fun TripHubScreen(
                 Box(modifier = Modifier.weight(1f)) {
                     DestinySecondaryButton(text = "Group Invite", leadingIcon = Icons.Default.Group, onClick = onInviteMembersClick)
                 }
-                Box(modifier = Modifier.weight(1f)) {
-                    DestinySecondaryButton(text = "Travel History", leadingIcon = Icons.Default.History, onClick = onOpenHistoryClick)
+                if (trip.travelMode == TravelMode.PRIVATE) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        DestinySecondaryButton(
+                            text = "Route Checkpoints",
+                            leadingIcon = Icons.Default.Route,
+                            onClick = onOpenCheckpointsClick
+                        )
+                    }
                 }
-            }
-
-            if (trip.travelMode == TravelMode.PRIVATE) {
-                Spacer(modifier = Modifier.height(10.dp))
-                DestinySecondaryButton(
-                    text = "Route Checkpoints",
-                    leadingIcon = Icons.Default.Route,
-                    onClick = onOpenCheckpointsClick
-                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))

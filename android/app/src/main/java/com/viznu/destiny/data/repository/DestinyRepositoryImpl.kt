@@ -301,6 +301,17 @@ class DestinyRepositoryImpl : TripRepository {
         val updated = currentWallet.copy(totalContributed = currentWallet.totalContributed + amount)
         walletsState.value = walletsState.value + (tripId to updated)
 
+        // Keep member's personal investment aligned when a specific member adds Cash In
+        val currentParts = participantsState.value[tripId].orEmpty()
+        val updatedPart = currentParts.find { it.userId == memberId }?.let {
+            it.copy(personalInvestment = (it.personalInvestment + amount).coerceAtLeast(0.0))
+        }
+        if (updatedPart != null) {
+            participantsState.value = participantsState.value + (
+                tripId to currentParts.map { if (it.userId == memberId) updatedPart else it }
+            )
+        }
+
         if (auth.currentUser == null) return
         repoScope.launch {
             runCatching {
@@ -311,6 +322,21 @@ class DestinyRepositoryImpl : TripRepository {
                         put("wallet", walletToJson(updated))
                     }
                 )
+            }
+            if (updatedPart != null) {
+                runCatching {
+                    DestinyMongoApi.post(
+                        "/api/trips/participants",
+                        JSONObject().apply {
+                            put("tripId", tripId)
+                            put("userId", updatedPart.userId)
+                            put("displayName", updatedPart.displayName)
+                            put("action", "update_investment")
+                            put("personalInvestment", updatedPart.personalInvestment)
+                            put("suggestion", updatedPart.suggestion)
+                        }
+                    )
+                }
             }
         }
     }

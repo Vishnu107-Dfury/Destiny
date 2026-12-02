@@ -614,6 +614,7 @@ fun DestinyNavHost(
                     }
                 },
                 onOpenExploreIndia = { navController.navigate(Screen.ExploreIndia.route) },
+                onOpenDiscovery = { navController.navigate(Screen.DiscoveryCarousel.route) },
                 onOpenTravelHistory = { navController.navigate(Screen.TravelHistory.route) },
                 onOpenTodoList = { navController.navigate(Screen.TodoList.route) },
                 onOpenBillsRecords = { navController.navigate(Screen.BillsRecords.route) },
@@ -710,11 +711,20 @@ fun DestinyNavHost(
                 members = members,
                 participants = participants,
                 expenses = expenses,
+                tripOwnerId = activeTrip?.ownerId.orEmpty(),
                 onBackClick = { navController.popBackStack() },
                 onAddContribution = { memberId: String, amount: Double ->
                     scope.launch {
                         repository.addContribution(activeTripId, memberId, amount)
                     }
+                },
+                onAddExpense = { newExpense ->
+                    scope.launch {
+                        repository.addExpense(newExpense)
+                    }
+                },
+                onExpenseClick = { expenseId ->
+                    navController.navigate(Screen.ExpenseDetail.createRoute(expenseId))
                 },
                 onViewSettlementsClick = { navController.navigate(Screen.Settlements.route) },
                 onPlanTripClick = { navController.navigate(Screen.TravelModeSelection.route) }
@@ -771,6 +781,8 @@ fun DestinyNavHost(
             SettlementScreen(
                 members = members,
                 expenses = expenses,
+                wallet = wallet,
+                participants = participants,
                 onBackClick = { navController.popBackStack() }
             )
         }

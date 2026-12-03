@@ -67,12 +67,12 @@ Unlike single-purpose expense splitters, DESTINY unifies the complete travel lif
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/01-home-dashboard.png" alt="Home Dashboard & FINZO" width="240" /><br />
       <strong>Home Dashboard &amp; FINZO</strong><br />
-      <sub>Active trip card, Discovery pill, Explore India &amp; rolling wheel bottom nav</sub>
+      <sub>Flamingo pin brand, quick-action pills, FINZO Flamingo &amp; rolling wheel nav</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/02-wallet-ledger.png" alt="My Wallet & Shared Expenses" width="240" /><br />
-      <strong>My Wallet &amp; Shared Ledger</strong><br />
-      <sub>Private CashBook, 4 split modes, O(N) debt graph &amp; 1-tap UPI Pay</sub>
+      <strong>My Wallet &amp; CashBook</strong><br />
+      <sub>Live CashBook table, Green/Red Cash In/Out, O(N) debt &amp; 1-tap UPI Pay</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/03-discovery-india.png" alt="Discovery & Explore India" width="240" /><br />
@@ -112,8 +112,9 @@ Unlike single-purpose expense splitters, DESTINY unifies the complete travel lif
   - Collapses $O(N^2)$ cross-member debts into at most $N - 1$ optimal transfers.
   - Generates **NPCI-compliant UPI Intent URIs** (`upi://pay?pa=...&pn=...&am=...&cu=INR&tn=...`) for 1-tap payments via GPay, PhonePe, Paytm, or BHIM.
 
-### 2. FINZO — 12-Mood AI Travel Mascot
-- Rendered as a native Compose Vector `Canvas` component on Android (`FinzoMascot.kt`) and an interactive floating widget (`FinzoFloatingWidget.tsx`) on Next.js Web.
+### 2. Brand Identity & FINZO — 12-Mood Pink Flamingo Mascot
+- **Redesigned App Logo (`DestinyBirdLogo`):** Crimson-to-rose circular emblem (`#FE1256` &rarr; `#DF196C`) framing a white compass/map-pin ring with a standing flamingo silhouette, paired with the calligraphic `Destiny` signature wordmark (`destiny_signature.ttf`) and flying `MonoPinkFlamingoMark`.
+- **Pink Flamingo FINZO (`FinzoMascot.kt` &amp; `FlamingoLoadingScreen.kt`):** Native Compose Vector `Canvas` pink flamingo wearing a violet cap with a 5-petal emerald &amp; gold flower, plus top-down soaring flamingo formations on launch/loading screens.
 - **12 Distinct Mood States:** `NORMAL`, `EXCITED`, `CELEBRATING`, `CURIOUS`, `SLEEPING`, `SUNNY`, `RAINY`, `SNOWY`, `WINDY`, `HOT`, `ALERT`, `FOCUSED`.
 - Contextual AI chat backed by `/api/finzo-chat` and Gemini 2.5 Flash for route swaps, budget advice, and local tips.
 
@@ -138,7 +139,7 @@ Unlike single-purpose expense splitters, DESTINY unifies the complete travel lif
 ### 7. Adaptive Dual-Theme & Rolling Wheel Navigation
 - **Android Design System (`Color.kt`):** Warm Sand (`#FAF5EC`), Sunset Terracotta (`#D65A31`), Ocean Cobalt (`#1E5F8A`), and FINZO Pink (`#E8789F`) in Light mode; Deep Slate (`#13171B`), Warm Coral (`#F29979`), and Ocean Sky (`#8EC5EA`) in Dark mode.
 - **Web Design System:** High-contrast Obsidian Violet (`#09090b` / `#a78bfa`) across 30+ marketing, dashboard, and API routes.
-- **Animated Rolling Wheel Bottom Bar:** Custom animated navigation bar across primary tabs (`Home`, `Trips`, `My Wallet`, `Discovery/Explore`, `Settings`).
+- **Animated Rolling Wheel Bottom Bar (`DestinyBottomNav`):** Custom bottom-left steering/travel wheel button (`#FE1256` hub accent) that smoothly unrolls the 4 primary tabs (`Home`, `Chat`, `My Wallet`, `Map`).
 
 ---
 

@@ -1,0 +1,110 @@
+name: Build & Publish Destiny Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  verify-web-and-functions:
+    name: Build Web & Cloud Functions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install & Build Cloud Functions
+        working-directory: functions
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install & Build Destiny Web
+        working-directory: destiny-web
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: demo-api-key
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: destiny-a2f1a.firebaseapp.com
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: destiny-a2f1a
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: destiny-a2f1a.firebasestorage.app
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "000000000000"
+          NEXT_PUBLIC_FIREBASE_APP_ID: "1:000000000000:web:placeholder"
+        run: |
+          npm ci
+          npm run build
+
+  build-and-publish-release:
+    name: Build Android Release Package & Publish
+    runs-on: ubuntu-latest
+    needs: verify-web-and-functions
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Android environment for Linux CI
+        working-directory: android
+        run: |
+          sed -i '/^org\.gradle\.java\.home=/d' gradle.properties
+          chmod +x gradlew
+
+      - name: Run Android Unit Tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --no-configuration-cache
+
+      - name: Build Debug & Release APKs
+        working-directory: android
+        run: ./gradlew assembleDebug assembleRelease --no-configuration-cache
+
+      - name: Package Release Artifacts & Checksums
+        shell: bash
+        run: |
+          TAG_NAME="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG_NAME="${{ inputs.tag }}"
+          fi
+          mkdir -p release-dist
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "release-dist/Destiny-${TAG_NAME}-android-release.apk"
+          elif [ -f android/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk "release-dist/Destiny-${TAG_NAME}-android-release-unsigned.apk"
+          fi
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release-dist/Destiny-${TAG_NAME}-android-debug.apk"
+          (cd release-dist && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh release-dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: "DESTINY ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          body_path: RELEASE_NOTES.md
+          draft: false
+          prerelease: false
+          files: |
+            release-dist/*.apk
+            release-dist/SHA256SUMS.txt

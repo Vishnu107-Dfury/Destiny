@@ -7,9 +7,7 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #050507;
-    color: #fafafa;
-    font-family: 'Geist', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 16px);
@@ -42,14 +40,14 @@
 
 .animate-finzo-float {
   animation: finzoFloat 3.5s ease-in-out infinite;
-  filter: drop-shadow(0 0 12px rgba(167, 139, 250, 0.45));
+  filter: drop-shadow(0 0 12px rgba(232, 120, 159, 0.45));
 }
 
 .weather-pill.active {
-  background-color: rgba(167, 139, 250, 0.22);
-  border-color: rgba(167, 139, 250, 0.6);
-  color: #ede9fe;
-  box-shadow: 0 0 14px rgba(167, 139, 250, 0.25);
+  background-color: rgba(214, 90, 49, 0.22);
+  border-color: rgba(214, 90, 49, 0.6);
+  color: #fde4d8;
+  box-shadow: 0 0 14px rgba(214, 90, 49, 0.25);
 }
 
 .obsidian-card {
@@ -64,4 +62,55 @@
   backdrop-filter: blur(16px);
   border: 1px solid rgba(167, 139, 250, 0.22);
   box-shadow: 0 8px 32px -4px rgba(139, 92, 246, 0.14);
+}
+
+/* Native DestinyTheme (Light Warm Sand & Dark Deep Slate matching Android Color.kt) */
+.destiny-legal-root {
+  --d-bg: #FAF5EC;
+  --d-surface: rgba(255, 252, 246, 0.88);
+  --d-surface-solid: #FFFFFF;
+  --d-surface-sand: #F4EDE0;
+  --d-ink: #1A2126;
+  --d-muted: #5D656B;
+  --d-outline: #E7DFD0;
+  --d-primary: #D65A31;
+  --d-primary-soft: #FDE4D8;
+  --d-primary-ink: #5A1E0A;
+  --d-ocean: #1E5F8A;
+  --d-ocean-soft: #DCEBF7;
+  --d-ocean-ink: #0C2E45;
+  --d-finzo-pink: #E8789F;
+  --d-finzo-soft: #FCE2EB;
+  --d-green: #2E7D4F;
+  background-color: var(--d-bg);
+  color: var(--d-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  .destiny-legal-root {
+    --d-bg: #13171B;
+    --d-surface: rgba(24, 30, 36, 0.88);
+    --d-surface-solid: #1A2026;
+    --d-surface-sand: #1E252C;
+    --d-ink: #F2EFE9;
+    --d-muted: #ABB3BA;
+    --d-outline: #2B333B;
+    --d-primary: #F29979;
+    --d-primary-soft: #6B2A14;
+    --d-primary-ink: #FDE4D8;
+    --d-ocean: #8EC5EA;
+    --d-ocean-soft: #164363;
+    --d-ocean-ink: #DCEBF7;
+    --d-finzo-pink: #E8A4BC;
+    --d-finzo-soft: #632B42;
+    --d-green: #6DD58C;
+  }
+}
+
+.destiny-wordmark-dark-only { display: none; }
+.destiny-wordmark-light-only { display: inline-block; }
+
+@media (prefers-color-scheme: dark) {
+  .destiny-wordmark-dark-only { display: inline-block; }
+  .destiny-wordmark-light-only { display: none; }
 }

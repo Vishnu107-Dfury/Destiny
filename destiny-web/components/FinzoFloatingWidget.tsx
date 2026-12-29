@@ -87,7 +87,7 @@ export function FinzoFloatingWidget() {
               <img
                 alt="Finzo Mascot"
                 className="w-9 h-9 object-contain animate-finzo-float"
-                src="/stitch/finzo_3d.png"
+                src="/brand/finzo-flamingo.png"
               />
               <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full ring-2 ring-[#09090b] shadow-[0_0_6px_#34d399]" />
             </div>
@@ -107,7 +107,7 @@ export function FinzoFloatingWidget() {
                     <img
                       alt="Finzo Mascot"
                       className="w-8 h-8 object-contain animate-finzo-float"
-                      src="/stitch/finzo_3d.png"
+                      src="/brand/finzo-flamingo.png"
                     />
                   </div>
                   <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full ring-2 ring-[#0c0c11]" />
@@ -146,7 +146,7 @@ export function FinzoFloatingWidget() {
                       <img
                         alt="Finzo"
                         className="w-6 h-6 object-contain"
-                        src="/stitch/finzo_3d.png"
+                        src="/brand/finzo-flamingo.png"
                       />
                     </div>
                   )}

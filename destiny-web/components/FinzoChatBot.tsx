@@ -107,7 +107,7 @@ export function FinzoChatBot() {
               <img
                 alt="Finzo Mascot"
                 className="w-9 h-9 object-contain animate-finzo-float"
-                src="/stitch/finzo_3d.png"
+                src="/brand/finzo-flamingo.png"
               />
             </div>
             <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full ring-2 ring-[#0c0c11]" />

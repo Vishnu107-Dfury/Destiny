@@ -11,11 +11,10 @@
   <link rel="icon" type="image/png" href="assets/destiny-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- StaticFlamingoBackground lagoon waves & flying flamingo silhouettes (DestinyBirdBranding.kt) -->
   <svg class="flamingo-backdrop" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <path d="M0,510 C400,435 940,595 1440,470 L1440,900 L0,900 Z" fill="#D65A31" fill-opacity="0.055"/>
     <path d="M0,650 C500,720 980,560 1440,665 L1440,900 L0,900 Z" fill="#1E5F8A" fill-opacity="0.055"/>
@@ -23,23 +22,14 @@
     <circle cx="1240" cy="210" r="68" fill="#D65A31" fill-opacity="0.055"/>
     <circle cx="1240" cy="210" r="94" fill="none" stroke="#D65A31" stroke-opacity="0.11" stroke-width="1.4" stroke-dasharray="8 10"/>
     <path d="M90,450 C460,320 890,395 1295,200" fill="none" stroke="#E8789F" stroke-opacity="0.15" stroke-width="1.8" stroke-dasharray="10 12"/>
-    <g transform="translate(1090,270) rotate(-26) scale(1.5)" opacity="0.14">
-      <line x1="-10" y1="-2" x2="-23" y2="-2.5" stroke="#E8789F" stroke-width="1.5" stroke-linecap="round"/>
-      <line x1="-10" y1="2" x2="-23" y2="2.5" stroke="#E8789F" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M23,0 L16,-2.2 L6,-3.4 Q-1,-22 -14,-15.8 Q-9,-7 -12,0 Q-9,7 -14,15.8 Q-1,22 6,3.4 L16,2.2 Z" fill="#E8789F"/>
-    </g>
-    <g transform="translate(895,360) rotate(-20) scale(1.2)" opacity="0.11">
-      <line x1="-10" y1="-2" x2="-23" y2="-2.5" stroke="#E8789F" stroke-width="1.5" stroke-linecap="round"/>
-      <line x1="-10" y1="2" x2="-23" y2="2.5" stroke="#E8789F" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M23,0 L16,-2.2 L6,-3.4 Q-1,-22 -14,-15.8 Q-9,-7 -12,0 Q-9,7 -14,15.8 Q-1,22 6,3.4 L16,2.2 Z" fill="#E8789F"/>
-    </g>
   </svg>
 
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="index.html">
         <img class="logo" src="assets/destiny-logo.png" alt="DESTINY Logo" />
-        <img class="wordmark" src="assets/destiny-wordmark-light.png" alt="DESTINY" />
+        <img class="wordmark-light" src="assets/destiny-wordmark-light.png" alt="DESTINY" />
+        <img class="wordmark-dark" src="assets/destiny-wordmark-dark.png" alt="DESTINY" />
       </a>
       <nav class="nav-links" aria-label="Legal navigation">
         <a class="nav-pill active" href="index.html">Privacy Policy</a>
@@ -50,15 +40,16 @@
   </header>
 
   <main class="container">
-    <section class="hero">
+    <section class="hero-header">
       <div>
-        <div class="badge">Privacy &amp; Data Transparency</div>
-        <h1>Your Privacy, Your Choice</h1>
+        <div class="badge">Privacy &amp; Security</div>
+        <h1>Your privacy, your choice</h1>
+        <div class="signature-bar"></div>
         <p>
-          This Privacy Policy explains how <strong>DESTINY</strong> (Android package
-          <code>com.viznu.destiny</code> and the DESTINY Web Hub) collects, uses,
-          synchronizes, and protects your information across group trip planning, My Wallet
-          CashBook, shared expenses, FINZO AI assistance, and opt-in live journeys.
+          What is collected: your account email, trip and expense data for sync, location only
+          while in use for maps and journeys, and optional notifications. Review how
+          <strong>DESTINY</strong> (<code>com.viznu.destiny</code>) handles your data across
+          Android and Web.
         </p>
         <div class="meta-row">
           <span class="meta-chip">Effective: December 29, 2026</span>
@@ -71,22 +62,38 @@
       </div>
     </section>
 
-    <section class="highlights" aria-label="Privacy highlights">
-      <div class="highlight-card accent-green">
-        <strong>Zero Hidden Tracking</strong>
-        <span>Location runs only while an active Live Journey is started by you, with a persistent notification and instant Pause/End controls.</span>
-      </div>
-      <div class="highlight-card accent-ocean">
-        <strong>Zero UPI PIN or Card Storage</strong>
-        <span>Settlements launch NPCI <code>upi://pay</code> intents in your UPI app—DESTINY never sees bank passwords or PINs.</span>
-      </div>
-      <div class="highlight-card accent-terracotta">
-        <strong>Private My Wallet (CashBook)</strong>
-        <span>Personal Cash In, Cash Out, and Own Expense records are strictly scoped to your authenticated user ID.</span>
-      </div>
-      <div class="highlight-card accent-pink">
-        <strong>Self-Serve Account Deletion</strong>
-        <span>Delete your account anytime inside the app under <em>Settings &rarr; Account &rarr; Delete Account</em>.</span>
+    <!-- Matches PrivacySecurityScreen.kt & SettingsScreen.kt Manage Privacy Controls -->
+    <section class="panel">
+      <div class="toc-title" style="margin-bottom:4px;">In-App Privacy Controls (Settings &rarr; Manage Privacy)</div>
+      <div class="toggles-grid">
+        <div class="toggle-card">
+          <div class="icon-badge" style="background:rgba(214,90,49,0.14);color:#D65A31;">☁️</div>
+          <div>
+            <strong>Sync trips to cloud</strong>
+            <span>Required so your trips, itineraries, and group expenses sync safely across devices.</span>
+          </div>
+        </div>
+        <div class="toggle-card">
+          <div class="icon-badge" style="background:rgba(46,125,79,0.14);color:#2E7D4F;">📍</div>
+          <div>
+            <strong>Share location during journey</strong>
+            <span>Opt-in only; shared strictly while an active Live Journey is running with visible controls.</span>
+          </div>
+        </div>
+        <div class="toggle-card">
+          <div class="icon-badge" style="background:rgba(30,95,138,0.14);color:#1E5F8A;">📊</div>
+          <div>
+            <strong>Allow usage analytics</strong>
+            <span>Optional diagnostics that improve reliability without tracking your personal trips.</span>
+          </div>
+        </div>
+        <div class="toggle-card">
+          <div class="icon-badge" style="background:rgba(232,120,159,0.18);color:#B85A7E;">✨</div>
+          <div>
+            <strong>Receive travel tips and offers</strong>
+            <span>Optional destination highlights and seasonal recommendations across India.</span>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -103,7 +110,7 @@
       </ul>
     </nav>
 
-    <section class="section-card" id="data-collected">
+    <section class="panel section-card" id="data-collected">
       <h2>1. Information We Collect</h2>
       <p>We collect only the information needed to deliver cross-device trip planning, group collaboration, and shared expense management:</p>
       <ul>
@@ -114,7 +121,7 @@
       </ul>
     </section>
 
-    <section class="section-card" id="permissions">
+    <section class="panel section-card" id="permissions">
       <h2>2. App Permissions &amp; Device Access</h2>
       <p>DESTINY requests device permissions only in context when you use the corresponding feature:</p>
       <table class="perm-table">
@@ -155,7 +162,7 @@
       </table>
     </section>
 
-    <section class="section-card" id="payments">
+    <section class="panel section-card" id="payments">
       <h2>3. UPI Settlement Links &amp; Financial Security</h2>
       <ul>
         <li>When settling a simplified balance, DESTINY constructs a standard NPCI UPI Intent URI (<code>upi://pay?pa=...&amp;pn=...&amp;am=...&amp;cu=INR</code>) to open your chosen UPI app (such as Google Pay, PhonePe, Paytm, or BHIM).</li>
@@ -164,7 +171,7 @@
       </ul>
     </section>
 
-    <section class="section-card" id="third-party">
+    <section class="panel section-card" id="third-party">
       <h2>4. Cloud Infrastructure, AI &amp; Third-Party Services</h2>
       <p>We do not sell, rent, or trade your personal information. DESTINY relies on the following trusted infrastructure providers solely to operate app features:</p>
       <ul>
@@ -175,16 +182,16 @@
       </ul>
     </section>
 
-    <section class="section-card" id="rights">
+    <section class="panel section-card" id="rights">
       <h2>5. Your Privacy Controls, Retention &amp; Account Deletion</h2>
       <ul>
         <li><strong>In-App Privacy Settings:</strong> Open <em>Menu &rarr; Settings and Preference &rarr; Manage privacy</em> (or <em>Privacy and security</em>) anytime to toggle cloud sync, journey location sharing, usage analytics, and travel tips.</li>
-        <li><strong>Account Deletion:</strong> You may permanently delete your account inside the app under <em>Settings &rarr; Account &rarr; Delete Account</em>. Deleting your account removes your Firebase Authentication account and triggers cleanup of your personal account record.</li>
+        <li><strong>Account Deletion:</strong> You may permanently delete your account inside the app under <em>Settings &rarr; Account info &rarr; Delete Account</em>. Deleting your account removes your Firebase Authentication account and triggers cleanup of your personal account record.</li>
         <li><strong>External Deletion / Data Requests:</strong> If you cannot access the app and need your account or synced trip data removed, contact us via the repository channel listed below with your registered email address.</li>
       </ul>
     </section>
 
-    <section class="section-card" id="children">
+    <section class="panel section-card" id="children">
       <h2>6. Children's Privacy &amp; Policy Updates</h2>
       <ul>
         <li>DESTINY is not intended for children under the age of 13 (or the minimum digital consent age in your country), and we do not knowingly collect personal data from children.</li>
@@ -192,7 +199,7 @@
       </ul>
     </section>
 
-    <section class="section-card" id="contact">
+    <section class="panel section-card" id="contact">
       <h2>7. Contact Information</h2>
       <p>
         For privacy questions, security disclosures, or data deletion support for <strong>DESTINY</strong>

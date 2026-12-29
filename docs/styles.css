@@ -1,8 +1,8 @@
 :root {
-  /* Live Android Design Tokens (Color.kt) */
+  /* Live Android Light Theme Tokens (Color.kt) */
   --bg: #FAF5EC;
-  --surface: #FFFFFF;
-  --surface-low: #FFFCF6;
+  --surface: rgba(255, 255, 255, 0.92);
+  --surface-low: rgba(255, 252, 246, 0.88);
   --surface-sand: #F4EDE0;
   --surface-sand-high: #EDE3D2;
   --ink: #1A2126;
@@ -20,11 +20,46 @@
 
   --finzo-pink: #E8789F;
   --finzo-soft: #FCE2EB;
-  --finzo-ink: #4A182D;
 
   --settled-green: #2E7D4F;
-  --settled-soft: #E6F4EA;
-  --crimson: #FE1256;
+  --topbar-bg: rgba(250, 245, 236, 0.88);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Live Android Dark Theme Tokens (Color.kt) */
+    --bg: #13171B;
+    --surface: rgba(26, 32, 38, 0.92);
+    --surface-low: rgba(24, 30, 36, 0.88);
+    --surface-sand: #1E252C;
+    --surface-sand-high: #252D35;
+    --ink: #F2EFE9;
+    --ink-secondary: #ABB3BA;
+    --outline: #454E57;
+    --outline-variant: #2B333B;
+
+    --terracotta: #F29979;
+    --terracotta-soft: #6B2A14;
+    --terracotta-ink: #FDE4D8;
+
+    --ocean: #8EC5EA;
+    --ocean-soft: #164363;
+    --ocean-ink: #DCEBF7;
+
+    --finzo-pink: #E8A4BC;
+    --finzo-soft: #632B42;
+
+    --settled-green: #6DD58C;
+    --topbar-bg: rgba(19, 23, 27, 0.88);
+  }
+}
+
+.wordmark-dark { display: none; }
+.wordmark-light { display: inline-block; }
+
+@media (prefers-color-scheme: dark) {
+  .wordmark-dark { display: inline-block; }
+  .wordmark-light { display: none; }
 }
 
 * {
@@ -47,7 +82,6 @@ body {
   overflow-x: hidden;
 }
 
-/* StaticFlamingoBackground layered lagoon & flight backdrop */
 .flamingo-backdrop {
   position: fixed;
   inset: 0;
@@ -72,7 +106,7 @@ a:hover {
   top: 0;
   z-index: 40;
   backdrop-filter: blur(16px);
-  background: rgba(250, 245, 236, 0.88);
+  background: var(--topbar-bg);
   border-bottom: 1px solid var(--outline-variant);
 }
 
@@ -100,8 +134,9 @@ a:hover {
   box-shadow: 0 4px 12px rgba(254, 18, 86, 0.22);
 }
 
-.brand img.wordmark {
-  height: 42px;
+.brand img.wordmark-light,
+.brand img.wordmark-dark {
+  height: 40px;
   width: auto;
 }
 
@@ -131,8 +166,8 @@ a:hover {
 
 .nav-pill.active {
   color: #FFFFFF;
-  background: var(--terracotta);
-  border-color: var(--terracotta);
+  background: #D65A31;
+  border-color: #D65A31;
   box-shadow: 0 4px 12px rgba(214, 90, 49, 0.28);
 }
 
@@ -144,16 +179,11 @@ a:hover {
   padding: 28px 20px 64px;
 }
 
-.hero {
-  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-low) 100%);
-  border: 1px solid var(--outline-variant);
-  border-radius: 24px;
-  padding: 28px;
+.hero-header {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 24px;
   align-items: center;
-  box-shadow: 0 12px 32px rgba(26, 33, 38, 0.06);
   margin-bottom: 20px;
 }
 
@@ -168,27 +198,36 @@ a:hover {
   letter-spacing: 0.07em;
   text-transform: uppercase;
   background: var(--terracotta-soft);
-  border: 1px solid rgba(214, 90, 49, 0.28);
   color: var(--terracotta-ink);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
-.hero h1 {
-  font-size: clamp(26px, 4vw, 35px);
-  line-height: 1.18;
+.hero-header h1 {
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1.15;
   font-weight: 800;
   color: var(--ink);
   letter-spacing: -0.02em;
   margin-bottom: 10px;
 }
 
-.hero p {
-  color: var(--ink-secondary);
-  font-size: 15px;
-  max-width: 650px;
+/* Signature 3-color accent bar from SettingsScreen.kt */
+.signature-bar {
+  width: 72px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--terracotta), var(--finzo-pink), var(--ocean));
+  margin-bottom: 14px;
 }
 
-.hero code {
+.hero-header p {
+  color: var(--ink-secondary);
+  font-size: 15px;
+  max-width: 660px;
+}
+
+.hero-header code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
   background: var(--surface-sand);
@@ -201,7 +240,7 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .meta-chip {
@@ -209,23 +248,20 @@ a:hover {
   font-weight: 700;
   color: var(--ocean-ink);
   background: var(--ocean-soft);
-  border: 1px solid rgba(30, 95, 138, 0.18);
   padding: 6px 12px;
   border-radius: 999px;
 }
 
 .mascot-box {
-  width: 132px;
-  height: 132px;
+  width: 124px;
+  height: 124px;
   border-radius: 24px;
   background: var(--finzo-soft);
-  border: 1px solid rgba(232, 120, 159, 0.38);
+  border: 1px solid var(--outline-variant);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 10px;
-  box-shadow: 0 8px 20px rgba(232, 120, 159, 0.16);
 }
 
 .mascot-box img {
@@ -234,47 +270,53 @@ a:hover {
   object-fit: contain;
 }
 
-.highlights {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 14px;
-  margin-bottom: 20px;
-}
-
-.highlight-card {
+/* Translucent Destiny panel matching SettingsScreen.kt surfaceContainerLow.copy(alpha = 0.88f) */
+.panel {
   background: var(--surface-low);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--outline-variant);
-  border-radius: 20px;
-  padding: 16px 18px;
-  box-shadow: 0 4px 14px rgba(26, 33, 38, 0.03);
+  border-radius: 22px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
 }
 
-.highlight-card.accent-green {
-  border-left: 4px solid var(--settled-green);
+.toggles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 12px;
 }
 
-.highlight-card.accent-ocean {
-  border-left: 4px solid var(--ocean);
+.toggle-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
+  padding: 13px 14px;
 }
 
-.highlight-card.accent-terracotta {
-  border-left: 4px solid var(--terracotta);
+.icon-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
 }
 
-.highlight-card.accent-pink {
-  border-left: 4px solid var(--finzo-pink);
-}
-
-.highlight-card strong {
+.toggle-card strong {
   display: block;
-  font-size: 14.5px;
-  font-weight: 800;
+  font-size: 13.5px;
   color: var(--ink);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
-.highlight-card span {
-  font-size: 13px;
+.toggle-card span {
+  font-size: 12.5px;
   color: var(--ink-secondary);
 }
 
@@ -282,8 +324,8 @@ a:hover {
   background: var(--surface-sand);
   border: 1px solid var(--outline-variant);
   border-radius: 18px;
-  padding: 16px 20px;
-  margin-bottom: 20px;
+  padding: 14px 20px;
+  margin-bottom: 18px;
 }
 
 .toc-title {
@@ -292,7 +334,7 @@ a:hover {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ocean);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .toc-list {
@@ -303,16 +345,8 @@ a:hover {
   font-size: 13.5px;
 }
 
-.section-card {
-  background: var(--surface);
-  border: 1px solid var(--outline-variant);
-  border-radius: 20px;
-  padding: 22px 24px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 16px rgba(26, 33, 38, 0.03);
-}
-
 .section-card h2 {
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
   font-size: 18px;
   font-weight: 800;
   color: var(--ink);
@@ -333,8 +367,7 @@ a:hover {
   color: var(--ink);
 }
 
-.section-card code,
-.highlight-card code {
+.section-card code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12.5px;
   color: var(--ocean-ink);
@@ -368,7 +401,7 @@ a:hover {
 }
 
 .footer {
-  margin-top: 28px;
+  margin-top: 24px;
   padding: 18px 20px;
   background: var(--surface-sand);
   border: 1px solid var(--outline-variant);
@@ -382,13 +415,15 @@ a:hover {
 }
 
 @media (max-width: 680px) {
-  .hero {
+  .hero-header {
     grid-template-columns: 1fr;
-    padding: 20px;
+  }
+  .toggles-grid {
+    grid-template-columns: 1fr;
   }
   .mascot-box {
-    width: 96px;
-    height: 96px;
+    width: 92px;
+    height: 92px;
   }
   .perm-table {
     display: block;

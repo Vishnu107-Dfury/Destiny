@@ -25,9 +25,9 @@ export const FinzoHero: React.FC<FinzoHeroProps> = ({
         }}
       />
 
-      {/* Render 3D Mascot from Stitch Asset */}
+      {/* Render Pink Flamingo Mascot */}
       <img
-        src="/stitch/finzo_3d.png"
+        src="/brand/finzo-flamingo.png"
         alt="FINZO - Mascot of Destiny"
         width={size}
         height={size}

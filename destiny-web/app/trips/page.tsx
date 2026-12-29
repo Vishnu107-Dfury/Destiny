@@ -22,9 +22,9 @@ export default function TripHubPage() {
           {/* Finzo Mascot Logo & Title */}
           <Link href="/" className="flex items-center gap-3">
             <img
-              alt="Finzo the Smiling Astronaut Shark"
+              alt="FINZO the Pink Flamingo"
               className="w-8 h-8 rounded-xl object-cover ring-1 ring-violet-500/30 shadow-[0_0_12px_rgba(167,139,250,0.35)] shrink-0 animate-finzo-float"
-              src="/stitch/finzo_3d.png"
+              src="/brand/finzo-flamingo.png"
             />
             <div className="flex flex-col">
               <div className="flex items-center gap-1.5">
@@ -139,9 +139,9 @@ export default function TripHubPage() {
                 <div className="flex items-start gap-3">
                   <div className="relative shrink-0 w-11 h-11 rounded-2xl overflow-hidden ring-1 ring-violet-400/40 shadow-[0_0_12px_rgba(167,139,250,0.3)] bg-[#09090b]">
                     <img
-                      alt="Finzo the Smiling Astronaut Shark"
+                      alt="FINZO the Pink Flamingo"
                       className="w-full h-full object-cover animate-finzo-float"
-                      src="/stitch/finzo_3d.png"
+                      src="/brand/finzo-flamingo.png"
                     />
                   </div>
                   <div className="flex-1 min-w-0 pr-1">

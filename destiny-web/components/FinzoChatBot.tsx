@@ -213,7 +213,7 @@ export function FinzoChatBot() {
           >
             {m.role === "assistant" && (
               <div className="w-6 h-6 rounded-lg bg-violet-600/20 border border-violet-500/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <span className="text-xs">🦈</span>
+                <span className="text-xs">🦩</span>
               </div>
             )}
             <div

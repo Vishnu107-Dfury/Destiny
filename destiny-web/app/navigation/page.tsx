@@ -32,7 +32,7 @@ export default function GPSNavigationPage() {
             <img
               alt="Destiny Logo"
               className="h-7 w-auto object-contain"
-              src="/stitch/destiny_logo.png"
+              src="/brand/destiny-logo.png"
             />
             <h1 className="text-sm font-semibold tracking-tight uppercase text-white truncate max-w-[150px]">
               GPS Navigation
@@ -339,7 +339,7 @@ export default function GPSNavigationPage() {
                 <img
                   alt="Finzo AI mascot icon"
                   className="w-full h-full object-cover animate-finzo-float"
-                  src="/stitch/finzo_3d.png"
+                  src="/brand/finzo-flamingo.png"
                 />
                 <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 rounded-full ring-2 ring-[#121217]" />
               </div>

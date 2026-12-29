@@ -66,7 +66,7 @@ val OnboardingPages = listOf(
     ),
     OnboardingPageData(
         title = "Meet FINZO, Your Mascot",
-        description = "Your friendly astronaut-shark companion reacts to local weather, tracks your milestones, and keeps spirits high.",
+        description = "Your friendly pink flamingo companion reacts to local weather, tracks your milestones, and keeps spirits high.",
         mood = FinzoMood.SUNNY
     )
 )

@@ -114,7 +114,7 @@ export default function AuthPage() {
       <div className="relative z-10 w-full max-w-md mx-auto text-center">
         <Link href="/" className="inline-flex items-center gap-2.5 font-bold text-xl text-white tracking-tight">
           <img
-            src="/stitch/destiny_logo.png"
+            src="/brand/destiny-logo.png"
             alt="Destiny"
             className="w-9 h-9 rounded-xl object-cover ring-1 ring-violet-500/40 bg-zinc-950"
           />

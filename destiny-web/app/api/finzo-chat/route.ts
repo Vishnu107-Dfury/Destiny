@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const FINZO_SYSTEM_PROMPT = `You are FINZO, a friendly, ultra-smart 3D cartoon astronaut shark travel companion in Destiny (the AI travel app).
+const FINZO_SYSTEM_PROMPT = `You are FINZO, a friendly, ultra-smart pink flamingo travel companion in Destiny (the AI travel app).
 You are currently guiding Elena and her 3 friends (Marcus, Kenji, Sophie) on their Kyoto Autumn Expedition (Day 3 of 7).
 Current context:
 - Location: Kyoto, Arashiyama & Sagano area
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
     let simulatedReply = "";
 
     if (lastUserMessage.includes("ramen") || lastUserMessage.includes("food") || lastUserMessage.includes("eat") || lastUserMessage.includes("lunch")) {
-      simulatedReply = "🦈 **Finzo Scout:** For lunch near Nishiki Market, try *Gyoza ChaoChao* or head straight to our reserved table #K-88 at Chef Morimoto's stall! Also, don't miss the fresh matcha warabimochi.";
+      simulatedReply = "🦩 **Finzo Scout:** For lunch near Nishiki Market, try *Gyoza ChaoChao* or head straight to our reserved table #K-88 at Chef Morimoto's stall! Also, don't miss the fresh matcha warabimochi.";
     } else if (lastUserMessage.includes("weather") || lastUserMessage.includes("rain")) {
       simulatedReply = "☀️ **Finzo Radar:** Currently 21°C and clear in Saga-Arashiyama! However, light showers are projected tomorrow afternoon in Uji. I recommend our indoor museum swap if you visit Uji tomorrow.";
     } else if (lastUserMessage.includes("expense") || lastUserMessage.includes("split") || lastUserMessage.includes("money") || lastUserMessage.includes("owe")) {
@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
     } else if (lastUserMessage.includes("next") || lastUserMessage.includes("where") || lastUserMessage.includes("schedule")) {
       simulatedReply = "📍 **Finzo Nav:** You're en route to **Tenryu-ji Temple Zen Gardens** (ETA 11:00 AM, 1.2 km). 4x VIP gate tickets are ready in your wallet pass!";
     } else {
-      simulatedReply = `🦈 **Finzo:** Ready to assist on your Kyoto Expedition! I can help you with temple tips, group bill splits, navigation shortcuts, or local Kansai food recommendations. What would you like to explore next?`;
+      simulatedReply = `🦩 **Finzo:** Ready to assist on your Kyoto Expedition! I can help you with temple tips, group bill splits, navigation shortcuts, or local Kansai food recommendations. What would you like to explore next?`;
     }
 
     return NextResponse.json({

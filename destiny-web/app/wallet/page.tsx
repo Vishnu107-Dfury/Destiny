@@ -31,7 +31,7 @@ export default function SharedWalletPage() {
             <img
               alt="Destiny Logo"
               className="h-8 w-auto object-contain"
-              src="/stitch/destiny_logo.png"
+              src="/brand/destiny-logo.png"
             />
             <div className="flex flex-col">
               <span className="text-xs tracking-widest uppercase font-semibold text-violet-400">Destiny</span>
@@ -214,7 +214,7 @@ export default function SharedWalletPage() {
                 <img
                   alt="Finzo AI mascot"
                   className="relative w-16 h-16 object-contain select-none animate-finzo-float"
-                  src="/stitch/finzo_3d.png"
+                  src="/brand/finzo-flamingo.png"
                 />
               </div>
               <div className="flex-1 min-w-0 pr-6">

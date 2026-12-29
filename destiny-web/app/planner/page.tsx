@@ -62,7 +62,7 @@ export default function TripPlannerPage() {
             <img
               alt="Destiny Logo"
               className="h-8 w-auto object-contain"
-              src="/stitch/destiny_logo.png"
+              src="/brand/destiny-logo.png"
             />
             <div className="flex flex-col">
               <span className="text-xs tracking-widest uppercase font-semibold text-violet-400">Destiny</span>
@@ -224,12 +224,12 @@ export default function TripPlannerPage() {
             {!finzoIntelDismissed && (
               <div className="relative overflow-hidden rounded-2xl bg-[#18181f] border border-violet-500/25 p-4 flex gap-3.5 items-center shadow-md">
                 <div className="absolute -right-6 -bottom-6 w-28 h-28 bg-violet-500/10 rounded-full blur-2xl pointer-events-none" />
-                {/* Finzo Astronaut Shark Mascot */}
+                {/* FINZO Pink Flamingo Mascot */}
                 <div className="relative flex-shrink-0 w-20 h-20 flex items-center justify-center">
                   <img
                     alt="Finzo Mascot"
                     className="w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(167,139,250,0.35)] animate-finzo-float"
-                    src="/stitch/finzo_3d.png"
+                    src="/brand/finzo-flamingo.png"
                   />
                   <span className="absolute bottom-0 right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-black" />
                 </div>

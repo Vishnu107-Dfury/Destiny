@@ -9,7 +9,7 @@ export default function AboutPage() {
         <div className="px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-bold text-base text-white tracking-tight">
             <img
-              src="/stitch/destiny_logo.png"
+              src="/brand/destiny-logo.png"
               alt="Destiny"
               className="w-7 h-7 rounded-lg object-cover ring-1 ring-violet-500/40"
             />
@@ -62,7 +62,7 @@ export default function AboutPage() {
             </div>
             <h2 className="text-base font-bold text-white">Intelligence & Personality</h2>
             <p className="text-xs text-zinc-400 leading-relaxed">
-              Cutting-edge Gemini travel intelligence paired with FINZO, an expressive astronaut mascot who monitors group budgets and adapts guidance to live weather.
+              Cutting-edge Gemini travel intelligence paired with FINZO, an expressive pink flamingo mascot who monitors group budgets and adapts guidance to live weather.
             </p>
           </div>
         </div>

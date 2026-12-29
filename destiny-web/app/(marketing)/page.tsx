@@ -52,7 +52,7 @@ export default function HomeDashboardPage() {
               <img
                 alt="Destiny Compass"
                 className="w-9 h-9 rounded-xl object-cover ring-1 ring-violet-500/30 shadow-md bg-zinc-950"
-                src="/stitch/destiny_logo.png"
+                src="/brand/destiny-logo.png"
               />
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full ring-2 ring-[#09090b]" />
             </div>

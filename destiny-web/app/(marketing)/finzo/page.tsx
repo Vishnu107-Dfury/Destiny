@@ -3,12 +3,12 @@ import { FinzoHero } from "@/components/FinzoHero";
 import { Sparkles, ArrowRight } from "lucide-react";
 
 const moods = [
-  { emoji: "🦈😎", name: "Sunny & Chill", desc: "Solar visor deployed when weather is clear and ideal for scenic viewpoints." },
-  { emoji: "🦈🌧", name: "Rainy & Alert", desc: "Watches the horizon and recommends cozy indoor culinary stops when showers hit." },
-  { emoji: "🦈🥳", name: "Celebrating", desc: "Triggered whenever all group debts settle or your trip countdown reaches zero." },
-  { emoji: "🦈🎯", name: "Focused Navigator", desc: "Active during live highway transit, tracking pace and route ETAs." },
-  { emoji: "🦈😴", name: "Sleeping & Resting", desc: "Appears during transit pauses or late-night rest stops to remind you to recharge." },
-  { emoji: "🦈🤔", name: "Curious Advisor", desc: "Analyzes spending pace and surfaces AI money-saving insights." },
+  { emoji: "🦩😎", name: "Sunny & Chill", desc: "Solar visor deployed when weather is clear and ideal for scenic viewpoints." },
+  { emoji: "🦩🌧", name: "Rainy & Alert", desc: "Watches the horizon and recommends cozy indoor culinary stops when showers hit." },
+  { emoji: "🦩🥳", name: "Celebrating", desc: "Triggered whenever all group debts settle or your trip countdown reaches zero." },
+  { emoji: "🦩🎯", name: "Focused Navigator", desc: "Active during live highway transit, tracking pace and route ETAs." },
+  { emoji: "🦩😴", name: "Sleeping & Resting", desc: "Appears during transit pauses or late-night rest stops to remind you to recharge." },
+  { emoji: "🦩🤔", name: "Curious Advisor", desc: "Analyzes spending pace and surfaces AI money-saving insights." },
 ];
 
 export default function MeetFinzoPage() {
@@ -18,7 +18,7 @@ export default function MeetFinzoPage() {
         <div className="px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-bold text-base text-white tracking-tight">
             <img
-              src="/stitch/destiny_logo.png"
+              src="/brand/destiny-logo.png"
               alt="Destiny"
               className="w-7 h-7 rounded-lg object-cover ring-1 ring-violet-500/40"
             />

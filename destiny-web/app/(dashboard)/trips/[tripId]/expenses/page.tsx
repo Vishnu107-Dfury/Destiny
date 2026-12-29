@@ -46,7 +46,7 @@ export default function SharedWalletPage() {
           <Link href="/dashboard" className="p-2 text-on-surface-variant hover:text-on-surface rounded-xl hover:bg-surface-container transition">
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <img src="/stitch/destiny_logo.png" alt="Logo" className="h-7 w-auto" />
+          <img src="/brand/destiny-logo.png" alt="Logo" className="h-7 w-auto" />
           <div>
             <span className="text-[10px] tracking-widest uppercase font-semibold text-primary font-headline">Destiny Wallet</span>
             <h1 className="text-sm font-bold text-on-surface leading-none">Ooty Road Trip 2026</h1>
@@ -80,7 +80,7 @@ export default function SharedWalletPage() {
           <div className="obsidian-card rounded-2xl p-4 flex items-center gap-4 relative">
             <div className="relative shrink-0 w-14 h-14 flex items-center justify-center">
               <div className="absolute inset-0 bg-primary/20 rounded-full blur-md" />
-              <img src="/stitch/finzo_3d.png" alt="Finzo" className="relative w-12 h-12 object-contain" />
+              <img src="/brand/finzo-flamingo.png" alt="Finzo" className="relative w-12 h-12 object-contain" />
             </div>
             <div className="flex-1 pr-6">
               <div className="flex items-center gap-2 mb-1">

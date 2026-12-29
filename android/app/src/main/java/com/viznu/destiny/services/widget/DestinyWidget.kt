@@ -221,18 +221,18 @@ private fun DestinyWidgetContent(
 }
 
 private fun finzoMoodEmoji(mood: String): String = when (mood) {
-    "EXCITED" -> "🦈🎉"
-    "CELEBRATING" -> "🦈🥳"
-    "CURIOUS" -> "🦈🤔"
-    "SLEEPING" -> "🦈😴"
-    "SUNNY" -> "🦈😎"
-    "RAINY" -> "🦈🌧"
-    "SNOWY" -> "🦈❄️"
-    "WINDY" -> "🦈💨"
-    "HOT" -> "🦈🥵"
-    "ALERT" -> "🦈⚠️"
-    "FOCUSED" -> "🦈🎯"
-    else -> "🦈"
+    "EXCITED" -> "🦩🎉"
+    "CELEBRATING" -> "🦩🥳"
+    "CURIOUS" -> "🦩🤔"
+    "SLEEPING" -> "🦩😴"
+    "SUNNY" -> "🦩😎"
+    "RAINY" -> "🦩🌧"
+    "SNOWY" -> "🦩❄️"
+    "WINDY" -> "🦩💨"
+    "HOT" -> "🦩🥵"
+    "ALERT" -> "🦩⚠️"
+    "FOCUSED" -> "🦩🎯"
+    else -> "🦩"
 }
 
 /**

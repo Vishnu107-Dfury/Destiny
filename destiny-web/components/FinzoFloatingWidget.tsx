@@ -13,7 +13,7 @@ export function FinzoFloatingWidget() {
     {
       role: "assistant",
       content:
-        "Hey Elena! 🦈 I'm **FINZO**, your AI travel companion for Kyoto. Ask me anything about our itinerary, temple queues, local dining, or splitting expenses!",
+        "Hey Elena! 🦩 I'm **FINZO**, your AI travel companion for Kyoto. Ask me anything about our itinerary, temple queues, local dining, or splitting expenses!",
     },
   ]);
   const [input, setInput] = useState("");

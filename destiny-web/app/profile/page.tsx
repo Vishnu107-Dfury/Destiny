@@ -12,7 +12,7 @@ export default function MemberProfileSettingsPage() {
   const [pingStatus, setPingStatus] = useState<string | null>(null);
 
   const handlePingFinzo = () => {
-    setPingStatus("Beep-Boop! 🦈 Finzo is fully synced with all 4 beacons.");
+    setPingStatus("Beep-Boop! 🦩 Finzo is fully synced with all 4 beacons.");
     setTimeout(() => setPingStatus(null), 3000);
   };
 
@@ -30,7 +30,7 @@ export default function MemberProfileSettingsPage() {
             <img
               alt="Destiny Logo"
               className="h-8 w-auto object-contain"
-              src="/stitch/destiny_logo.png"
+              src="/brand/destiny-logo.png"
             />
             <div className="flex flex-col">
               <span className="text-xs tracking-widest uppercase font-semibold text-violet-400">Destiny</span>
@@ -250,7 +250,7 @@ export default function MemberProfileSettingsPage() {
                   <img
                     alt="Finzo AI Mascot"
                     className="w-full h-full object-cover animate-finzo-float"
-                    src="/stitch/finzo_3d.png"
+                    src="/brand/finzo-flamingo.png"
                   />
                   <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#121217] flex items-center justify-center">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#121217] animate-pulse" />

@@ -29,7 +29,7 @@ export default function HowItWorksPage() {
         <div className="px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-bold text-base text-white tracking-tight">
             <img
-              src="/stitch/destiny_logo.png"
+              src="/brand/destiny-logo.png"
               alt="Destiny"
               className="w-7 h-7 rounded-lg object-cover ring-1 ring-violet-500/40"
             />

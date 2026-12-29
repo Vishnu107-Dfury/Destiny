@@ -13,43 +13,24 @@
 DESTINY — AI Group Travel
 ```
 
-### Short Description (Max 80 characters — 72 chars)
+### Short Description (Max 80 characters — 79 chars)
 ```text
-Plan trips with FINZO AI, CashBook ledger, 1-tap UPI splits & live GPS.
+Plan trips, invite friends, chat live, split bills via UPI & ask FINZO chatbot.
 ```
 
-### Full Description (Max 4000 characters — ~2,150 chars)
+### Full Description (Concise — ~990 / 4,000 characters)
 ```text
-DESTINY is your smart India group travel companion—uniting AI-powered trip planning, personal & shared expense ledgers, 1-tap UPI settlements, destination discovery, live weather guidance, and opt-in journey telemetry in one clean experience.
-
-Meet FINZO, your animated 12-mood Pink Flamingo travel companion who adapts to local weather, highlights hidden gems across India, and keeps every trip organized from planning to settlement.
+DESTINY is your smart India group travel companion—uniting trip planning, Connect (crew invites & live chat), CashBook expense ledgers, 1-tap UPI splits, and the FINZO Mascot AI Chatbot.
 
 KEY FEATURES
 
-• Dual Financial Ledger (My Wallet + Shared Expenses)
-  - Private My Wallet (CashBook): Track your personal Cash In, Cash Out, and Own Expenses privately under your account.
-  - Shared Group Ledger: Split trip costs with 4 flexible modes—Equal (paise-exact), Percentage (100% check), Exact Amounts, and Custom Shares.
-  - O(N) Debt Simplification & 1-Tap UPI: Automatically minimizes cross-member transfers and launches NPCI-compliant UPI payment links directly in Google Pay, PhonePe, Paytm, or BHIM. DESTINY never stores UPI PINs or bank credentials.
+• Connect (Invite & Chat Live): Invite friends in 1 tap using QR codes or share links, manage approvals, and chat in real time with camera & gallery photo sharing.
+• FINZO Mascot AI Chatbot: Chat anytime with your 12-mood Pink Flamingo mascot bot for day-wise itineraries, weather-smart route swaps, budget insights, and local picks.
+• My Wallet & Shared Expenses: Keep personal CashBook entries private while splitting group bills 4 ways (Equal, Percentage, Exact, or Shares) with O(N) simplification and 1-tap UPI pay links.
+• Explore India & Weather: Discover curated India places, food, shopping, and experiences plus hourly forecasts and a home-screen Glance widget.
+• Opt-In Live Journey & SOS: Share live speed and ETA strictly when active with Pause/End controls, plus quick Emergency SOS dialer intents.
 
-• Gemini AI Itinerary & Trip Hub
-  - Choose Private, Public, or One-Day trip planning modes.
-  - Generate day-by-day itineraries with realistic drive buffers, cost estimates, and weather-aware schedule swaps.
-  - Onboard friends instantly with shareable trip codes or built-in QR code scanning.
-  - Stay aligned with Group Chat (photo & camera sharing) and shared route Checkpoints.
-
-• Explore India & Destination Discovery
-  - Browse curated Places, Local Food, Shopping, and Cultural Experiences across India and add highlights directly to your itinerary.
-
-• Atmospheric Weather & Home-Screen Glance Widget
-  - View hourly and multi-day destination forecasts paired with FINZO mood briefings.
-  - Pin the DESTINY Glance widget to your Android home screen for trip countdowns, weather badges, and wallet status at a glance.
-
-• Opt-In Live Journey Telemetry & Emergency SOS
-  - Track active road trips strictly on your command via a visible foreground notification with live speed, ETA, Pause, Resume, and End Journey controls—zero hidden background tracking.
-  - Quick Emergency SOS triggers your system phone dialer or messaging app safely.
-
-PRIVACY FIRST
-You control cloud sync, opt-in journey location sharing, diagnostics, and camera/photo access anytime inside Settings -> Manage privacy, and you can delete your account permanently in-app whenever you choose.
+Privacy-first controls let you manage sync, location, and account deletion anytime inside Settings.
 ```
 
 ---
@@ -66,6 +47,7 @@ You control cloud sync, opt-in journey location sharing, diagnostics, and camera
 | **Phone Screenshot 4** | 9:16 PNG | [04-weather-adaptive.png](docs/assets/screenshots/04-weather-adaptive.png) |
 | **Phone Screenshot 5** | 9:16 PNG | [05-ai-itinerary.png](docs/assets/screenshots/05-ai-itinerary.png) |
 | **Phone Screenshot 6** | 9:16 PNG | [06-live-journey.png](docs/assets/screenshots/06-live-journey.png) |
+| **Phone Screenshot 7** | 9:16 PNG | [07-connect-chat.png](docs/assets/screenshots/07-connect-chat.png) |
 
 ---
 
@@ -76,11 +58,11 @@ After deploying Firebase Hosting (`firebase deploy --only hosting`), enter these
 | Play Console Field | Firebase Hosting URL |
 | :--- | :--- |
 | **Website / Marketing URL** | `https://destiny-a2f1a.web.app` |
+| **Connect (Invite & Chat) Page** | `https://destiny-a2f1a.web.app/connect` |
+| **Features & FINZO Chatbot Page** | `https://destiny-a2f1a.web.app/features` |
 | **Privacy Policy URL** | `https://destiny-a2f1a.web.app/privacy` |
 | **Account Deletion URL (Data Safety)** | `https://destiny-a2f1a.web.app/delete-account` |
 | **Terms of Service URL** | `https://destiny-a2f1a.web.app/terms` |
-
-*(Also update `PrivacySecurityScreen.kt` links if you prefer Firebase Hosting URLs over `https://destiny-mani.onrender.com/privacy` and `/terms`.)*
 
 ---
 
@@ -88,7 +70,7 @@ After deploying Firebase Hosting (`firebase deploy --only hosting`), enter these
 
 - **App Category:** `Travel & Local`
 - **Tags:** `Travel`, `Trip Planner`, `Expense Tracker`, `Group Travel`, `India Travel`
-- **Content Rating:** Everyone / PEGI 3 (no mature/gambling/user-ad networks)
+- **Content Rating:** Everyone / PEGI 3
 - **Ads:** No (`Contains ads: No`)
 - **Account Deletion Supported:** Yes — In-app (`Settings -> Account info -> Delete Account`) + Web URL (`https://destiny-a2f1a.web.app/delete-account`)
 - **Data Safety Summary:**
@@ -109,15 +91,14 @@ firebase login
 cd D:\Destiny
 firebase deploy --only hosting
 ```
-Your futuristic landing page, features page, privacy policy, terms, and account deletion page will go live immediately at **`https://destiny-a2f1a.web.app`**.
 
 ### Step B: Build Signed Android App Bundle (`.aab`) for Google Play
 1. In **Android Studio**: **Build → Generate Signed Bundle / APK → Android App Bundle**, choose your keystore (`new-upload-keystore.jks`, never commit passwords or `.jks` to Git), and select `release`.
-2. Or via Gradle CLI (configure `signingConfigs` in `android/app/build.gradle.kts` or sign after build):
+2. Or via Gradle CLI:
    ```powershell
    $env:JAVA_HOME = "D:\Anddroid Studio\jbr"
    cd D:\Destiny\android
    .\gradlew bundleRelease --no-configuration-cache
    ```
    Output bundle: `android/app/build/outputs/bundle/release/app-release.aab`
-3. Register the **Play App Signing** & upload-key **SHA-1 / SHA-256** fingerprints in **Firebase Console → Project Settings → Android App (`com.viznu.destiny`)** so Google Sign-In works seamlessly for Play Store installs.
+3. Register the **Play App Signing** & upload-key **SHA-1 / SHA-256** fingerprints in **Firebase Console → Project Settings → Android App (`com.viznu.destiny`)**.

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connect — Invite Friends &amp; Group Chat | DESTINY</title>
+  <meta name="description" content="Connect with your travel crew in DESTINY: QR code invites, admin approval controls, WhatsApp-style live Group Chat, camera/gallery photo sharing, and real-time sync." />
+  <link rel="icon" type="image/png" href="assets/destiny-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <svg class="aurora-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="1060" cy="340" r="240" fill="none" stroke="#8FD3CB" stroke-opacity="0.11" stroke-width="1.4" />
+    <circle cx="1060" cy="340" r="360" fill="none" stroke="#E9A23B" stroke-opacity="0.11" stroke-width="1.4" stroke-dasharray="10 14" />
+    <path d="M90,740 C420,560 820,420 1280,150" fill="none" stroke="#F472B6" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="10 12" />
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <img class="logo" src="assets/destiny-logo.png" alt="DESTINY Logo" />
+        <img class="wordmark" src="assets/destiny-wordmark-dark.png" alt="DESTINY" />
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-pill" href="/">Overview</a>
+        <a class="nav-pill active" href="/connect">Connect &amp; Chat</a>
+        <a class="nav-pill" href="/features">Features &amp; FINZO</a>
+        <a class="nav-pill" href="/privacy">Privacy Policy</a>
+        <a class="nav-pill" href="/delete-account">Delete Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-grid">
+      <div>
+        <div class="eyebrow"><span class="pulse-dot"></span>Connect &bull; Inviting &amp; Group Chat</div>
+        <h1 class="hero-title">
+          Invite Friends.<br />
+          <span class="coral">Chat Live</span> Together.
+        </h1>
+        <div class="signature-bar"></div>
+        <p class="hero-sub">
+          Bring your whole travel crew into one synchronized trip space. Share a <strong>ZXing QR code</strong> or invite link, approve members cleanly, and chat in real time with <strong>camera &amp; gallery photo sharing</strong>.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/Vishnu107-Dfury/Destiny/releases/tag/v1.0.0" target="_blank" rel="noreferrer">Try Connect on Android</a>
+          <a class="btn-secondary" href="/features">Explore All Features</a>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-pill"><strong>QR Join</strong><span>ZXing Instant Scan</span></div>
+          <div class="stat-pill"><strong>1-Tap Share</strong><span>Link, Email, Copy</span></div>
+          <div class="stat-pill"><strong>Live Chat</strong><span>Expanding Input</span></div>
+          <div class="stat-pill"><strong>Admin Guard</strong><span>Approve &amp; Block</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="finzo-card">
+          <img src="assets/finzo-flamingo.png" alt="FINZO Pink Flamingo Mascot" />
+          <h3>Crew Sync Alerts</h3>
+          <p>Instant member-joined notifications &amp; photo sharing inside your trip hub.</p>
+        </div>
+        <img class="phone-showcase" src="assets/screenshots/07-connect-chat.png" alt="DESTINY Connect Group Chat and QR Invite Screen" />
+      </div>
+    </section>
+
+    <div class="section-head">
+      <div>
+        <h2>Everything Built Into Connect</h2>
+        <p>Powered by <code>InviteMembersScreen.kt</code>, <code>JoinTripScreen.kt</code>, and <code>GroupChatScreen.kt</code>.</p>
+      </div>
+    </div>
+
+    <section class="glass-grid">
+      <article class="glass-card">
+        <div class="icon-tag" style="background:rgba(214,90,49,0.2);color:#F29979;">🔗</div>
+        <h3>QR Code &amp; 1-Tap Trip Invites</h3>
+        <p>Generate scannable trip QR codes (<code>QrCodeGenerator.kt</code>) or share trip invite codes directly via WhatsApp, Email, or clipboard copy.</p>
+      </article>
+      <article class="glass-card">
+        <div class="icon-tag" style="background:rgba(52,211,153,0.18);color:#34D399;">🛡️</div>
+        <h3>Admin Moderation &amp; Approvals</h3>
+        <p>Trip admins can toggle join access, rotate or revoke invite links, approve or reject requests, and remove or block participants.</p>
+      </article>
+      <article class="glass-card pink">
+        <div class="icon-tag" style="background:rgba(244,114,182,0.2);color:#F472B6;">💬</div>
+        <h3>WhatsApp-Style Live Group Chat</h3>
+        <p>Single-line expanding message composer, grouped <code>+</code> camera &amp; gallery photo picker, and instant member-joined alerts.</p>
+      </article>
+      <article class="glass-card">
+        <div class="icon-tag" style="background:rgba(142,197,234,0.18);color:#8EC5EA;">📷</div>
+        <h3>In-Context Camera &amp; Photo Sharing</h3>
+        <p>Snap checkpoint views or bill receipts right inside chat using Android Photo Picker &amp; FileProvider with zero broad storage access.</p>
+      </article>
+      <article class="glass-card">
+        <div class="icon-tag" style="background:rgba(250,204,21,0.16);color:#FACC15;">🔔</div>
+        <h3>Real-Time Crew Notifications</h3>
+        <p>Background notification panel &amp; alerts notify everyone when new travelers join, messages arrive, or shared bills update.</p>
+      </article>
+      <article class="glass-card">
+        <div class="icon-tag" style="background:rgba(254,18,86,0.2);color:#FE1256;">☸</div>
+        <h3>Rolling Wheel Chat Tab</h3>
+        <p>Jump straight into Group Chat from anywhere via the signature bottom-left rolling steering-wheel navigation bar.</p>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; 2026 DESTINY (<code>com.viznu.destiny</code>)</span>
+      <span>
+        <a href="/">Overview</a> &bull;
+        <a href="/features">Features</a> &bull;
+        <a href="/privacy">Privacy Policy</a> &bull;
+        <a href="/delete-account">Delete Account</a>
+      </span>
+    </footer>
+  </main>
+</body>
+</html>

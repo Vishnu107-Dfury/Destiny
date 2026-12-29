@@ -1,18 +1,30 @@
 :root {
-  --bg: #0a1417;
-  --bg-deep: #070e10;
-  --surface: rgba(16, 28, 32, 0.86);
-  --surface-solid: #111e22;
-  --border: rgba(143, 211, 203, 0.18);
-  --border-pink: rgba(244, 114, 182, 0.32);
-  --ink: #f4f1ea;
-  --muted: #b3c0c4;
-  --crimson: #fe1256;
-  --pink: #f472b6;
-  --coral: #f29979;
-  --terracotta: #d65a31;
-  --emerald: #34d399;
-  --sky: #8ec5ea;
+  /* Live Android Design Tokens (Color.kt) */
+  --bg: #FAF5EC;
+  --surface: #FFFFFF;
+  --surface-low: #FFFCF6;
+  --surface-sand: #F4EDE0;
+  --surface-sand-high: #EDE3D2;
+  --ink: #1A2126;
+  --ink-secondary: #5D656B;
+  --outline: #D2C7B5;
+  --outline-variant: #E7DFD0;
+
+  --terracotta: #D65A31;
+  --terracotta-soft: #FDE4D8;
+  --terracotta-ink: #5A1E0A;
+
+  --ocean: #1E5F8A;
+  --ocean-soft: #DCEBF7;
+  --ocean-ink: #0C2E45;
+
+  --finzo-pink: #E8789F;
+  --finzo-soft: #FCE2EB;
+  --finzo-ink: #4A182D;
+
+  --settled-green: #2E7D4F;
+  --settled-soft: #E6F4EA;
+  --crimson: #FE1256;
 }
 
 * {
@@ -26,17 +38,28 @@ html {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Plus Jakarta Sans", sans-serif;
-  background: radial-gradient(circle at 12% 8%, rgba(254, 18, 86, 0.16), transparent 42%),
-              radial-gradient(circle at 88% 18%, rgba(143, 211, 203, 0.14), transparent 44%),
-              linear-gradient(165deg, #0a1417 0%, #0e2225 48%, #141a20 100%);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg);
   color: var(--ink);
   line-height: 1.65;
   min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* StaticFlamingoBackground layered lagoon & flight backdrop */
+.flamingo-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
 }
 
 a {
-  color: var(--coral);
+  color: var(--terracotta);
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -49,14 +72,14 @@ a:hover {
   top: 0;
   z-index: 40;
   backdrop-filter: blur(16px);
-  background: rgba(10, 20, 23, 0.84);
-  border-bottom: 1px solid var(--border);
+  background: rgba(250, 245, 236, 0.88);
+  border-bottom: 1px solid var(--outline-variant);
 }
 
 .topbar-inner {
   max-width: 980px;
   margin: 0 auto;
-  padding: 14px 20px;
+  padding: 12px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -66,7 +89,7 @@ a:hover {
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   text-decoration: none;
 }
 
@@ -74,10 +97,11 @@ a:hover {
   width: 38px;
   height: 38px;
   border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(254, 18, 86, 0.22);
 }
 
 .brand img.wordmark {
-  height: 28px;
+  height: 42px;
   width: auto;
 }
 
@@ -89,103 +113,119 @@ a:hover {
 }
 
 .nav-pill {
-  padding: 7px 14px;
+  padding: 8px 15px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  border: 1px solid transparent;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
   transition: all 0.15s ease;
 }
 
 .nav-pill:hover {
-  color: #ffffff;
+  color: var(--ink);
+  border-color: var(--outline);
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.06);
 }
 
 .nav-pill.active {
-  color: #ffffff;
-  background: rgba(254, 18, 86, 0.16);
-  border-color: rgba(244, 114, 182, 0.42);
+  color: #FFFFFF;
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  box-shadow: 0 4px 12px rgba(214, 90, 49, 0.28);
 }
 
 .container {
+  position: relative;
+  z-index: 2;
   max-width: 980px;
   margin: 0 auto;
-  padding: 32px 20px 64px;
+  padding: 28px 20px 64px;
 }
 
 .hero {
-  background: var(--surface);
-  border: 1px solid var(--border-pink);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-low) 100%);
+  border: 1px solid var(--outline-variant);
   border-radius: 24px;
   padding: 28px;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 24px;
   align-items: center;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
-  margin-bottom: 24px;
+  box-shadow: 0 12px 32px rgba(26, 33, 38, 0.06);
+  margin-bottom: 20px;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
+  gap: 7px;
+  padding: 5px 13px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  background: rgba(52, 211, 153, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.36);
-  color: #6ee7b7;
+  background: var(--terracotta-soft);
+  border: 1px solid rgba(214, 90, 49, 0.28);
+  color: var(--terracotta-ink);
   margin-bottom: 12px;
 }
 
 .hero h1 {
-  font-size: clamp(26px, 4vw, 36px);
+  font-size: clamp(26px, 4vw, 35px);
   line-height: 1.18;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--ink);
+  letter-spacing: -0.02em;
   margin-bottom: 10px;
 }
 
 .hero p {
-  color: var(--muted);
+  color: var(--ink-secondary);
   font-size: 15px;
   max-width: 650px;
+}
+
+.hero code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  background: var(--surface-sand);
+  color: var(--ocean-ink);
+  padding: 2px 7px;
+  border-radius: 6px;
 }
 
 .meta-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin-top: 16px;
 }
 
 .meta-chip {
   font-size: 12px;
-  font-weight: 600;
-  color: #e4e4e7;
-  background: rgba(7, 14, 16, 0.72);
-  border: 1px solid var(--border);
+  font-weight: 700;
+  color: var(--ocean-ink);
+  background: var(--ocean-soft);
+  border: 1px solid rgba(30, 95, 138, 0.18);
   padding: 6px 12px;
   border-radius: 999px;
 }
 
 .mascot-box {
-  width: 128px;
-  height: 128px;
-  border-radius: 22px;
-  background: rgba(7, 14, 16, 0.65);
-  border: 1px solid var(--border-pink);
+  width: 132px;
+  height: 132px;
+  border-radius: 24px;
+  background: var(--finzo-soft);
+  border: 1px solid rgba(232, 120, 159, 0.38);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 10px;
+  box-shadow: 0 8px 20px rgba(232, 120, 159, 0.16);
 }
 
 .mascot-box img {
@@ -198,42 +238,60 @@ a:hover {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .highlight-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 18px;
+  background: var(--surface-low);
+  border: 1px solid var(--outline-variant);
+  border-radius: 20px;
   padding: 16px 18px;
+  box-shadow: 0 4px 14px rgba(26, 33, 38, 0.03);
+}
+
+.highlight-card.accent-green {
+  border-left: 4px solid var(--settled-green);
+}
+
+.highlight-card.accent-ocean {
+  border-left: 4px solid var(--ocean);
+}
+
+.highlight-card.accent-terracotta {
+  border-left: 4px solid var(--terracotta);
+}
+
+.highlight-card.accent-pink {
+  border-left: 4px solid var(--finzo-pink);
 }
 
 .highlight-card strong {
   display: block;
-  font-size: 14px;
-  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink);
   margin-bottom: 4px;
 }
 
 .highlight-card span {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--ink-secondary);
 }
 
 .toc {
-  background: rgba(7, 14, 16, 0.56);
-  border: 1px solid var(--border);
+  background: var(--surface-sand);
+  border: 1px solid var(--outline-variant);
   border-radius: 18px;
   padding: 16px 20px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .toc-title {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--sky);
+  color: var(--ocean);
   margin-bottom: 10px;
 }
 
@@ -247,22 +305,23 @@ a:hover {
 
 .section-card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--outline-variant);
   border-radius: 20px;
   padding: 22px 24px;
   margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(26, 33, 38, 0.03);
 }
 
 .section-card h2 {
   font-size: 18px;
-  font-weight: 700;
-  color: #ffffff;
+  font-weight: 800;
+  color: var(--ink);
   margin-bottom: 10px;
 }
 
 .section-card p {
   font-size: 14.5px;
-  color: var(--muted);
+  color: var(--ink-secondary);
   margin-bottom: 10px;
 }
 
@@ -271,7 +330,17 @@ a:hover {
   display: grid;
   gap: 8px;
   font-size: 14.5px;
-  color: #d6dfe2;
+  color: var(--ink);
+}
+
+.section-card code,
+.highlight-card code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--ocean-ink);
+  background: var(--ocean-soft);
+  padding: 2px 6px;
+  border-radius: 6px;
 }
 
 .perm-table {
@@ -284,48 +353,42 @@ a:hover {
 .perm-table th,
 .perm-table td {
   text-align: left;
-  padding: 11px 12px;
-  border-bottom: 1px solid rgba(143, 211, 203, 0.14);
+  padding: 12px;
+  border-bottom: 1px solid var(--outline-variant);
   vertical-align: top;
 }
 
 .perm-table th {
-  color: var(--sky);
-  font-size: 12px;
+  color: var(--ocean-ink);
+  font-size: 11.5px;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  background: rgba(7, 14, 16, 0.45);
-}
-
-.perm-table code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  color: #f9a8d4;
-  background: rgba(244, 114, 182, 0.12);
-  padding: 2px 6px;
-  border-radius: 6px;
+  background: var(--surface-sand);
 }
 
 .footer {
-  margin-top: 32px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+  margin-top: 28px;
+  padding: 18px 20px;
+  background: var(--surface-sand);
+  border: 1px solid var(--outline-variant);
+  border-radius: 18px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--ink-secondary);
 }
 
 @media (max-width: 680px) {
   .hero {
     grid-template-columns: 1fr;
-    padding: 22px;
+    padding: 20px;
   }
   .mascot-box {
-    width: 92px;
-    height: 92px;
+    width: 96px;
+    height: 96px;
   }
   .perm-table {
     display: block;

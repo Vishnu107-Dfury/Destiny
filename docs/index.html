@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — DESTINY Smart India Travel Companion</title>
+  <meta
+    name="description"
+    content="Official Privacy Policy for DESTINY (com.viznu.destiny) Android App and Web Hub: data collection, opt-in GPS telemetry, CashBook & UPI links, AI processing, and account deletion."
+  />
+  <link rel="icon" type="image/png" href="assets/destiny-logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img class="logo" src="assets/destiny-logo.png" alt="DESTINY Logo" />
+        <img class="wordmark" src="assets/destiny-wordmark-dark.png" alt="DESTINY" />
+      </a>
+      <nav class="nav-links" aria-label="Legal navigation">
+        <a class="nav-pill active" href="index.html">Privacy Policy</a>
+        <a class="nav-pill" href="terms.html">Terms of Service</a>
+        <a class="nav-pill" href="https://github.com/Vishnu107-Dfury/Destiny" target="_blank" rel="noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="badge">Privacy &amp; Data Transparency</div>
+        <h1>DESTINY Privacy Policy</h1>
+        <p>
+          Your privacy, your choice. This Privacy Policy explains how <strong>DESTINY</strong>
+          (Android package <code>com.viznu.destiny</code> and the DESTINY Web Hub) collects, uses,
+          synchronizes, and protects your information across group trip planning, shared expenses,
+          AI assistance, and opt-in live journeys.
+        </p>
+        <div class="meta-row">
+          <span class="meta-chip">Effective Date: December 29, 2026</span>
+          <span class="meta-chip">Package: com.viznu.destiny</span>
+          <span class="meta-chip">Developer: Vishnu107-Dfury</span>
+        </div>
+      </div>
+      <div class="mascot-box" title="FINZO Mascot">
+        <img src="assets/finzo-flamingo.png" alt="FINZO Pink Flamingo Mascot" />
+      </div>
+    </section>
+
+    <section class="highlights" aria-label="Privacy highlights">
+      <div class="highlight-card">
+        <strong>Zero Hidden Tracking</strong>
+        <span>Location is accessed only when you start an active Live Journey, with a visible notification and instant stop controls.</span>
+      </div>
+      <div class="highlight-card">
+        <strong>Zero UPI PIN or Card Storage</strong>
+        <span>Settlements launch NPCI <code>upi://pay</code> intents directly in your UPI app—DESTINY never sees bank or PIN credentials.</span>
+      </div>
+      <div class="highlight-card">
+        <strong>Private My Wallet</strong>
+        <span>CashBook entries and personal expenses are strictly scoped to your authenticated user ID.</span>
+      </div>
+      <div class="highlight-card">
+        <strong>Self-Serve Account Deletion</strong>
+        <span>Delete your account anytime inside the app under <em>Settings &rarr; Account &rarr; Delete Account</em>.</span>
+      </div>
+    </section>
+
+    <nav class="toc" aria-label="Table of contents">
+      <div class="toc-title">Quick Navigation</div>
+      <ul class="toc-list">
+        <li><a href="#data-collected">1. Information We Collect</a></li>
+        <li><a href="#permissions">2. Android Permissions</a></li>
+        <li><a href="#payments">3. UPI &amp; Financial Data</a></li>
+        <li><a href="#third-party">4. Cloud, AI &amp; Third Parties</a></li>
+        <li><a href="#rights">5. Controls &amp; Account Deletion</a></li>
+        <li><a href="#children">6. Children &amp; Updates</a></li>
+        <li><a href="#contact">7. Contact Us</a></li>
+      </ul>
+    </nav>
+
+    <section class="section-card" id="data-collected">
+      <h2>1. Information We Collect</h2>
+      <p>We collect only the information needed to deliver cross-device trip planning, group collaboration, and shared expense management:</p>
+      <ul>
+        <li><strong>Account &amp; Profile Data:</strong> Your name, email address, unique user identifier (UID), and optional profile photo provided when signing in with Email/Password or Google Sign-In (Android Credential Manager / Firebase Auth).</li>
+        <li><strong>Trip &amp; Collaboration Data:</strong> Trip names, destinations, dates, day-wise itineraries, checkpoints, packing/to-do items, QR invite codes, and Group Chat messages or photos shared with your approved trip members.</li>
+        <li><strong>Wallet &amp; Expense Records:</strong> Private <em>My Wallet (CashBook)</em> entries (<code>Cash In</code>, <code>Cash Out</code>, <code>Own Expense</code>) visible only to you, plus <em>Shared Expenses</em> (amounts, categories, split modes, and settlement statuses) shared with members of that trip.</li>
+        <li><strong>Optional Preferences:</strong> Usage analytics (<code>analyticsOptIn</code>) and travel recommendations (<code>travelTipsOptIn</code>) are disabled unless you explicitly enable them in Privacy &amp; Security settings.</li>
+      </ul>
+    </section>
+
+    <section class="section-card" id="permissions">
+      <h2>2. App Permissions &amp; Device Access</h2>
+      <p>DESTINY requests device permissions only in context when you use the corresponding feature:</p>
+      <table class="perm-table">
+        <thead>
+          <tr>
+            <th>Permission</th>
+            <th>Feature Purpose</th>
+            <th>User Control</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>ACCESS_FINE_LOCATION</code><br /><code>ACCESS_COARSE_LOCATION</code><br /><code>FOREGROUND_SERVICE_LOCATION</code></td>
+            <td>Real-time speedometer, route distance, ETA, and optional group location sharing during an active Live Journey.</td>
+            <td>100% opt-in; displays persistent notification with Pause, Resume, and End Journey controls. No hidden background tracking.</td>
+          </tr>
+          <tr>
+            <td><code>CAMERA</code> &amp; Photo Picker<br />(<code>READ_EXTERNAL_STORAGE</code> &le; API 32)</td>
+            <td>Scanning trip invite QR codes, capturing/attaching bill receipts, updating your profile photo, and sharing photos in Group Chat.</td>
+            <td>Requested only when tapping camera, QR scanner, or gallery upload; revocable anytime in Settings.</td>
+          </tr>
+          <tr>
+            <td><code>POST_NOTIFICATIONS</code></td>
+            <td>Trip reminders, group chat updates, shared expense alerts, and active Live Journey status controls.</td>
+            <td>Optional; can be declined during onboarding or toggled in Settings &rarr; Notifications.</td>
+          </tr>
+          <tr>
+            <td><code>INTERNET</code> &amp; <code>ACCESS_NETWORK_STATE</code></td>
+            <td>Cloud trip sync, weather updates, AI itinerary queries, and destination discovery.</td>
+            <td>Required for online sync and AI features.</td>
+          </tr>
+          <tr>
+            <td>Emergency SOS Intents</td>
+            <td>Opens your device's system phone dialer or messaging app (<code>ACTION_DIAL</code> / <code>ACTION_SENDTO</code>).</td>
+            <td>DESTINY does not request silent <code>CALL_PHONE</code> or <code>SEND_SMS</code> permissions.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section-card" id="payments">
+      <h2>3. UPI Settlement Links &amp; Financial Security</h2>
+      <ul>
+        <li>When settling a simplified balance, DESTINY constructs a standard NPCI UPI Intent URI (<code>upi://pay?pa=...&amp;pn=...&amp;am=...&amp;cu=INR</code>) to open your chosen UPI app (such as Google Pay, PhonePe, Paytm, or BHIM).</li>
+        <li>DESTINY <strong>never</strong> collects, reads, transmits, or stores UPI PINs, bank passwords, bank account credentials, or debit/credit card numbers.</li>
+        <li>All data communication between the app and cloud endpoints is encrypted in transit using HTTPS/TLS.</li>
+      </ul>
+    </section>
+
+    <section class="section-card" id="third-party">
+      <h2>4. Cloud Infrastructure, AI &amp; Third-Party Services</h2>
+      <p>We do not sell, rent, or trade your personal information. DESTINY relies on the following trusted infrastructure providers solely to operate app features:</p>
+      <ul>
+        <li><strong>Google Firebase (Auth, Cloud Firestore, Cloud Storage, Cloud Functions, Analytics):</strong> Manages authentication, real-time trip synchronization, receipt/chat media storage, and optional reliability diagnostics.</li>
+        <li><strong>MongoDB Atlas:</strong> Stores synchronized user profiles, trip metadata, and ledger records for the Web Hub and cross-platform sync.</li>
+        <li><strong>Google Gemini API:</strong> Processes travel queries, itinerary prompts, and FINZO AI chat messages you submit to generate personalized travel plans and budget tips.</li>
+        <li><strong>Open-Meteo:</strong> Provides live weather and hourly/multi-day forecasts for your selected destination.</li>
+      </ul>
+    </section>
+
+    <section class="section-card" id="rights">
+      <h2>5. Your Privacy Controls, Retention &amp; Account Deletion</h2>
+      <ul>
+        <li><strong>In-App Privacy Settings:</strong> Open <em>Menu &rarr; Settings and Preference &rarr; Manage privacy</em> (or <em>Privacy and security</em>) anytime to toggle cloud sync, journey location sharing, usage analytics, and travel tips.</li>
+        <li><strong>Account Deletion:</strong> You may permanently delete your account inside the app under <em>Settings &rarr; Account &rarr; Delete Account</em>. Deleting your account removes your Firebase Authentication account and triggers cleanup of your personal account record.</li>
+        <li><strong>External Deletion / Data Requests:</strong> If you cannot access the app and need your account or synced trip data removed, contact us via the repository channel listed below with your registered email address.</li>
+      </ul>
+    </section>
+
+    <section class="section-card" id="children">
+      <h2>6. Children's Privacy &amp; Policy Updates</h2>
+      <ul>
+        <li>DESTINY is not intended for children under the age of 13 (or the minimum digital consent age in your country), and we do not knowingly collect personal data from children.</li>
+        <li>We may update this Privacy Policy as features evolve. Material updates will be reflected by updating the Effective Date at the top of this page.</li>
+      </ul>
+    </section>
+
+    <section class="section-card" id="contact">
+      <h2>7. Contact Information</h2>
+      <p>
+        For privacy questions, security disclosures, or data deletion support for <strong>DESTINY</strong>
+        (<code>com.viznu.destiny</code>), please reach out via:
+      </p>
+      <ul>
+        <li><strong>Developer:</strong> Vishnu Bharathi (<code>Vishnu107-Dfury</code>)</li>
+        <li><strong>Support &amp; Issues Portal:</strong> <a href="https://github.com/Vishnu107-Dfury/Destiny/issues" target="_blank" rel="noreferrer">https://github.com/Vishnu107-Dfury/Destiny/issues</a></li>
+        <li><strong>Web Legal Mirrors:</strong> <a href="https://destiny-mani.onrender.com/privacy" target="_blank" rel="noreferrer">destiny-mani.onrender.com/privacy</a> &bull; <a href="terms.html">Terms of Service</a></li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; 2026 DESTINY (com.viznu.destiny) &bull; Mascot: FINZO</span>
+      <span><a href="index.html">Privacy Policy</a> &bull; <a href="terms.html">Terms of Service</a></span>
+    </footer>
+  </main>
+</body>
+</html>

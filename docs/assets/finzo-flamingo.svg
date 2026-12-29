@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <!-- Soft aura behind flamingo -->
+  <circle cx="50" cy="52" r="44" fill="#F472B6" fill-opacity="0.16"/>
+
+  <!-- Slender standing leg -->
+  <line x1="48" y1="72" x2="48" y2="92" stroke="#FB7185" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- Raised bent leg for playful flamingo pose -->
+  <path d="M56,72 L65,80 L53,84" fill="none" stroke="#FB7185" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Plump pink body -->
+  <ellipse cx="51" cy="62.5" rx="23" ry="13.5" fill="#F472B6"/>
+
+  <!-- Animated wing -->
+  <ellipse cx="46" cy="61" rx="15" ry="8" transform="rotate(-4 45 58)" fill="#EC4899"/>
+
+  <!-- Graceful curved S-neck -->
+  <path d="M62,56 C74,44 50,34 58,24" fill="none" stroke="#F472B6" stroke-width="9.5" stroke-linecap="round"/>
+
+  <!-- Flamingo Head -->
+  <circle cx="60" cy="22" r="11.5" fill="#F9A8D4"/>
+
+  <!-- Iconic curved flamingo beak (dark tip + white base) -->
+  <path d="M69,20 Q82,22 78,31 L69,26 Z" fill="#1E1B4B"/>
+  <circle cx="71" cy="23" r="3.2" fill="#FAFAFA"/>
+
+  <!-- Friendly eye -->
+  <circle cx="63" cy="20.5" r="2.4" fill="#18181B"/>
+  <circle cx="63.6" cy="19.8" r="0.9" fill="#FFFFFF"/>
+
+  <!-- Stylish small purple cap on top of head -->
+  <path d="M49,11.5 A10,5.5 0 0,1 69,11.5 Z" fill="#7C3AED"/>
+  <line x1="51" y1="11.5" x2="74" y2="12.5" stroke="#A78BFA" stroke-width="2.8" stroke-linecap="round"/>
+
+  <!-- 5-petal emerald & golden flower attached to cap -->
+  <g transform="translate(52,9)">
+    <circle cx="3.0" cy="0.0" r="1.87" fill="#34D399"/>
+    <circle cx="0.93" cy="2.85" r="1.87" fill="#34D399"/>
+    <circle cx="-2.43" cy="1.76" r="1.87" fill="#34D399"/>
+    <circle cx="-2.43" cy="-1.76" r="1.87" fill="#34D399"/>
+    <circle cx="0.93" cy="-2.85" r="1.87" fill="#34D399"/>
+    <circle cx="0" cy="0" r="1.7" fill="#FBBF24"/>
+  </g>
+</svg>

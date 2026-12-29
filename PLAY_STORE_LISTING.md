@@ -40,8 +40,10 @@ Privacy-first controls let you manage sync, location, and account deletion anyti
 | Play Console Slot | Required Size | Ready File in Repository |
 | :--- | :--- | :--- |
 | **App Icon** | `512 × 512` PNG | [playstore-icon-512.png](docs/assets/playstore-icon-512.png) |
-| **Feature Graphic (Warm Sand)** | `1024 × 500` PNG | [playstore-feature-graphic.png](docs/assets/playstore-feature-graphic.png) |
-| **Feature Graphic (Lagoon Aurora)** | `1024 × 500` PNG | [playstore-feature-graphic-aurora.png](docs/assets/playstore-feature-graphic-aurora.png) |
+| **Feature Graphic 1 (Warm Sand)** | `1024 × 500` / `2048 × 1000` HD PNG | [playstore-feature-graphic.png](docs/assets/playstore-feature-graphic.png) · [HD](docs/assets/playstore-feature-graphic-hd.png) |
+| **Feature Graphic 2 (Lagoon Aurora)** | `1024 × 500` / `2048 × 1000` HD PNG | [playstore-feature-graphic-aurora.png](docs/assets/playstore-feature-graphic-aurora.png) · [HD](docs/assets/playstore-feature-graphic-aurora-hd.png) |
+| **Feature Graphic 3 (Connect & FINZO)** | `1024 × 500` / `2048 × 1000` HD PNG | [playstore-feature-graphic-connect-finzo.png](docs/assets/playstore-feature-graphic-connect-finzo.png) · [HD](docs/assets/playstore-feature-graphic-connect-finzo-hd.png) |
+| **Feature Graphic 4 (Explore India & Live GPS)** | `1024 × 500` / `2048 × 1000` HD PNG | [playstore-feature-graphic-india-live.png](docs/assets/playstore-feature-graphic-india-live.png) · [HD](docs/assets/playstore-feature-graphic-india-live-hd.png) |
 | **Phone Screenshot 1** | 9:16 PNG | [01-home-dashboard.png](docs/assets/screenshots/01-home-dashboard.png) |
 | **Phone Screenshot 2** | 9:16 PNG | [02-wallet-ledger.png](docs/assets/screenshots/02-wallet-ledger.png) |
 | **Phone Screenshot 3** | 9:16 PNG | [03-discovery-india.png](docs/assets/screenshots/03-discovery-india.png) |

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Features &amp; FINZO AI — DESTINY Travel Companion</title>
+  <meta name="description" content="Explore DESTINY's 12-mood FINZO Pink Flamingo AI, CashBook ledger, O(N) UPI settlement engine, Glance widget, and Rule 2.8 opt-in GPS telemetry." />
+  <link rel="icon" type="image/png" href="assets/destiny-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <img class="logo" src="assets/destiny-logo.png" alt="DESTINY Logo" />
+        <img class="wordmark" src="assets/destiny-wordmark-dark.png" alt="DESTINY" />
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-pill" href="/">Overview</a>
+        <a class="nav-pill active" href="/features">Features &amp; FINZO</a>
+        <a class="nav-pill" href="/privacy">Privacy Policy</a>
+        <a class="nav-pill" href="/delete-account">Account Deletion</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="eyebrow"><span class="pulse-dot"></span>Architecture &amp; Capabilities</div>
+    <h1 class="hero-title">Next-Gen <span class="pink">FINZO AI</span> &amp; <span class="coral">Group Finance</span></h1>
+    <div class="signature-bar"></div>
+    <p class="hero-sub">Every module in DESTINY is engineered with Clean Architecture on Android (Kotlin + Jetpack Compose) and backed by Firebase, MongoDB Atlas, and Gemini 2.5 AI.</p>
+
+    <div class="section-head">
+      <div>
+        <h2>FINZO's 12 Adaptive Moods</h2>
+        <p>Rendered natively on Canvas in Android (<code>FinzoMascot.kt</code>), reacting dynamically to weather, settlements, and journey states.</p>
+      </div>
+    </div>
+
+    <section class="mood-grid">
+      <div class="mood-chip"><strong>🦩 NORMAL</strong><span>Friendly idle co-pilot</span></div>
+      <div class="mood-chip"><strong>🦩 EXCITED</strong><span>New trip launch &amp; milestones</span></div>
+      <div class="mood-chip"><strong>🦩 CELEBRATING</strong><span>Zero-debt settled state</span></div>
+      <div class="mood-chip"><strong>🦩 CURIOUS</strong><span>Discovery &amp; budget insights</span></div>
+      <div class="mood-chip"><strong>🦩 SUNNY</strong><span>Clear coastal &amp; UV tips</span></div>
+      <div class="mood-chip"><strong>🦩 RAINY</strong><span>Indoor itinerary swaps</span></div>
+      <div class="mood-chip"><strong>🦩 SNOWY</strong><span>Mountain &amp; high-altitude prep</span></div>
+      <div class="mood-chip"><strong>🦩 WINDY</strong><span>Breeze &amp; viewpoint alerts</span></div>
+      <div class="mood-chip"><strong>🦩 HOT</strong><span>Hydration &amp; noon shade advice</span></div>
+      <div class="mood-chip"><strong>🦩 ALERT</strong><span>Weather or safety notices</span></div>
+      <div class="mood-chip"><strong>🦩 FOCUSED</strong><span>Active highway GPS mode</span></div>
+      <div class="mood-chip"><strong>🦩 SLEEPING</strong><span>Late-night rest intervals</span></div>
+    </section>
+
+    <div class="section-head">
+      <div>
+        <h2>Core Technology Pillars</h2>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>1. Paise-Exact Financial Engine &amp; O(N) Debt Simplification</h2>
+      <ul>
+        <li><strong>4 Split Modes:</strong> Equal (with deterministic remainder allocation), Percentage (100% validation), Exact amounts, and Custom shares.</li>
+        <li><strong>Private My Wallet vs. Shared Expenses:</strong> Personal CashBook (<code>Cash In</code>, <code>Cash Out</code>, <code>Own Expense</code>) stays strictly private to the signed-in user while Shared Expenses sync to trip members.</li>
+        <li><strong>NPCI UPI Deep Links:</strong> Generates <code>upi://pay?pa=...&amp;pn=...&amp;am=...&amp;cu=INR</code> links directly to GPay, PhonePe, Paytm, or BHIM with zero stored payment credentials.</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>2. Rule 2.8 Opt-In Telemetry &amp; Safety Architecture</h2>
+      <ul>
+        <li><strong>Zero Hidden Background Tracking:</strong> <code>JourneyLocationService</code> starts only on explicit user tap and displays a persistent notification with Pause, Resume, and End Journey buttons.</li>
+        <li><strong>Safe Emergency SOS:</strong> Uses Android <code>ACTION_DIAL</code> and <code>ACTION_SENDTO</code> intents without dangerous silent call or SMS permissions.</li>
+        <li><strong>Granular Privacy Controls:</strong> Cloud sync, journey location sharing, analytics, and travel tips are managed in-app under <em>Settings &rarr; Manage privacy</em>.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; 2026 DESTINY (<code>com.viznu.destiny</code>)</span>
+      <span><a href="/">Home</a> &bull; <a href="/privacy">Privacy Policy</a> &bull; <a href="/terms">Terms</a> &bull; <a href="/delete-account">Delete Account</a></span>
+    </footer>
+  </main>
+</body>
+</html>

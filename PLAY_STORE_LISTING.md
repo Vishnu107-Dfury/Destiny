@@ -40,7 +40,8 @@ Privacy-first controls let you manage sync, location, and account deletion anyti
 | Play Console Slot | Required Size | Ready File in Repository |
 | :--- | :--- | :--- |
 | **App Icon** | `512 × 512` PNG | [playstore-icon-512.png](docs/assets/playstore-icon-512.png) |
-| **Feature Graphic** | `1024 × 500` PNG | [playstore-feature-graphic.png](docs/assets/playstore-feature-graphic.png) |
+| **Feature Graphic (Warm Sand)** | `1024 × 500` PNG | [playstore-feature-graphic.png](docs/assets/playstore-feature-graphic.png) |
+| **Feature Graphic (Lagoon Aurora)** | `1024 × 500` PNG | [playstore-feature-graphic-aurora.png](docs/assets/playstore-feature-graphic-aurora.png) |
 | **Phone Screenshot 1** | 9:16 PNG | [01-home-dashboard.png](docs/assets/screenshots/01-home-dashboard.png) |
 | **Phone Screenshot 2** | 9:16 PNG | [02-wallet-ledger.png](docs/assets/screenshots/02-wallet-ledger.png) |
 | **Phone Screenshot 3** | 9:16 PNG | [03-discovery-india.png](docs/assets/screenshots/03-discovery-india.png) |
